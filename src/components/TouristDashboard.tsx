@@ -106,19 +106,19 @@ export function TouristDashboard() {
     setReviewErrors({});
   };
 
-  const handleReviewSubmit = (e: React.FormEvent) => {
+  const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewTargetId) return;
     const errs = validateReviewForm(reviewRating, reviewComment);
     setReviewErrors(errs);
     if (Object.keys(errs).length > 0) return;
-    const res = submitReview(reviewTargetId, reviewRating, reviewComment);
+    const res = await submitReview(reviewTargetId, reviewRating, reviewComment);
     if (res.ok) {
       setReviewTargetId(null);
     }
   };
 
-  const handleProfileSave = (e: React.FormEvent) => {
+  const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: { name?: string; phone?: string } = {};
     if (!profName.trim() || profName.trim().length < 3) {
@@ -128,7 +128,7 @@ export function TouristDashboard() {
     if (phoneErr) errs.phone = phoneErr;
     setProfErr(errs);
     if (Object.keys(errs).length > 0) return;
-    updateTouristProfile(currentUser.id, {
+    await updateTouristProfile(currentUser.id, {
       name: profName.trim(),
       phone: profPhone.trim(),
       city: profCity.trim() || 'Indonesia',

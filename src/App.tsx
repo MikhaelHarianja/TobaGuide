@@ -16,7 +16,7 @@ import { PackagesPage } from './components/PackagesPage';
 import { TouristDashboard } from './components/TouristDashboard';
 
 function AppShell() {
-  const { page, toast, clearToast } = useApp();
+  const { page, toast, clearToast, isLoading } = useApp();
 
   const renderPage = () => {
     switch (page) {
@@ -48,6 +48,10 @@ function AppShell() {
         return <HomePage />;
     }
   };
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-[#0B3B60]"><div className="text-center"><div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-[#D8EAF6] border-t-[#0077C8]"/><p className="text-sm font-semibold">Menghubungkan TobaGuide ke database...</p></div></div>;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0B3B60]">

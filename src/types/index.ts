@@ -44,7 +44,7 @@ export interface UserAccount {
   id: string;
   name: string;
   email: string;
-  password: string;
+  password?: string;
   role: UserRole;
   phone: string;
   city?: string;
@@ -69,6 +69,9 @@ export interface GuideProfile {
   reviewCount: number;
   completedTrips: number;
   verificationStatus: GuideVerificationStatus;
+  isDemo?: boolean;
+  /** True only when this guide belongs to a real, verified Supabase account. */
+  isBookable?: boolean;
   rejectionReason?: string;
   documentName?: string;
   unavailableDates: string[]; // YYYY-MM-DD

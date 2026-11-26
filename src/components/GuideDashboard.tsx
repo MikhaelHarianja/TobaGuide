@@ -195,7 +195,7 @@ export function GuideDashboard() {
     setPkgModalOpen(true);
   };
 
-  const handleSavePackage = (e: React.FormEvent) => {
+  const handleSavePackage = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs = validatePackageForm({
       title: pkgTitle,
@@ -214,7 +214,7 @@ export function GuideDashboard() {
     if (Object.keys(errs).length > 0) return;
 
     const existing = editingPkgId ? guidePackages.find((p) => p.id === editingPkgId) : undefined;
-    upsertPackage(
+    const saveResult = await upsertPackage(
       guide.id,
       {
         title: pkgTitle.trim(),
@@ -246,13 +246,13 @@ export function GuideDashboard() {
       },
       editingPkgId ?? undefined
     );
-    setPkgModalOpen(false);
+    if (saveResult.ok) setPkgModalOpen(false);
   };
 
-  const handleRejectSubmit = (e: React.FormEvent) => {
+  const handleRejectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rejectTargetId) return;
-    const res = rejectBooking(rejectTargetId, rejectReason);
+    const res = await rejectBooking(rejectTargetId, rejectReason);
     if (!res.ok && res.error) {
       setRejectErr(res.error);
       return;
@@ -262,7 +262,7 @@ export function GuideDashboard() {
     setRejectErr('');
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!pName.trim() || pName.trim().length < 3) errs.name = 'Nama lengkap minimal 3 karakter.';
@@ -275,7 +275,7 @@ export function GuideDashboard() {
     setPErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
-    saveGuideProfile(guide.id, {
+    await saveGuideProfile(guide.id, {
       name: pName.trim(),
       phone: pPhone.trim(),
       areaLabel: pArea.trim(),

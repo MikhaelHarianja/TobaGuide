@@ -90,7 +90,6 @@ export function BookingFlowPage() {
     createBooking,
     submitPaymentProof,
     cancelBooking,
-    completeTrip,
   } = useApp();
 
   const existingBooking = selectedBookingId
@@ -118,6 +117,7 @@ export function BookingFlowPage() {
   );
   const [proofFileName, setProofFileName] = useState('');
   const [proofDataUrl, setProofDataUrl] = useState('');
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [paymentErrors, setPaymentErrors] = useState<Record<string, string>>({});
 
   // Modals (Cancel & Contact Guide)
@@ -152,7 +152,7 @@ export function BookingFlowPage() {
 
   const pricing = calculateBookingTotal(pkg.price);
 
-  const handleSubmitStep1 = (e: React.FormEvent) => {
+  const handleSubmitStep1 = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs = validateBookingForm(
       { travelDate, participants, touristName, touristPhone },
@@ -162,7 +162,7 @@ export function BookingFlowPage() {
     setFormErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
-    createBooking({
+    await createBooking({
       packageId: pkg.id,
       travelDate,
       participants,
@@ -176,6 +176,7 @@ export function BookingFlowPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setProofFileName(file.name);
+    setProofFile(file);
     if (file.type.startsWith('image/')) {
       const reader = new FileReader();
       reader.onload = () => {
@@ -195,22 +196,18 @@ export function BookingFlowPage() {
     }
   };
 
-  const handleSendPaymentProof = (e: React.FormEvent) => {
+  const handleSendPaymentProof = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!existingBooking) return;
     const errs = validatePaymentForm(paymentMethod, proofFileName, proofDataUrl, senderName);
+    if (!proofFile) errs.file = 'Pilih file bukti pembayaran yang akan diunggah.';
     setPaymentErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
-    submitPaymentProof(
-      existingBooking.id,
-      paymentMethod,
-      proofFileName,
-      proofDataUrl,
-      senderName
+    const result = await submitPaymentProof(
+      existingBooking.id, paymentMethod, proofFileName, proofFile!, senderName
     );
-    setProofFileName('');
-    setProofDataUrl('');
+    if (result.ok) { setProofFileName(''); setProofDataUrl(''); setProofFile(null); }
   };
 
   const handleSendChat = (e: React.FormEvent) => {
@@ -714,11 +711,11 @@ export function BookingFlowPage() {
                 </div>
               </div>
               {existingBooking.paymentProof?.fileDataUrl && (
-                <img
-                  src={existingBooking.paymentProof.fileDataUrl}
-                  alt="Bukti transfer terkirim"
-                  className="max-h-48 rounded-lg border border-indigo-200 bg-white"
-                />
+                existingBooking.paymentProof.fileName.toLowerCase().endsWith('.pdf') ? (
+                  <a href={existingBooking.paymentProof.fileDataUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-indigo-700 underline">Buka bukti pembayaran PDF</a>
+                ) : (
+                  <img src={existingBooking.paymentProof.fileDataUrl} alt="Bukti transfer terkirim" className="max-h-48 rounded-lg border border-indigo-200 bg-white" />
+                )
               )}
               <div>
                 <button
@@ -816,17 +813,6 @@ export function BookingFlowPage() {
                       <MessageCircle className="w-4 h-4 text-[#0077C8]" />
                       <span>Hubungi Guide</span>
                     </button>
-
-                    {existingBooking.status === 'Tiket Aktif · Lunas' && (
-                      <button
-                        type="button"
-                        onClick={() => completeTrip(existingBooking.id)}
-                        className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Tandai Perjalanan Selesai</span>
-                      </button>
-                    )}
 
                     {existingBooking.status === 'Selesai' &&
                       currentUser?.role === 'wisatawan' && (

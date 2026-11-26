@@ -76,10 +76,10 @@ export function AdminDashboard() {
       ? state.bookings
       : state.bookings.filter((b) => b.status === bookingStatusFilter);
 
-  const handleRevisionSubmit = (e: React.FormEvent) => {
+  const handleRevisionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!revTargetId) return;
-    const res = requestPaymentRevision(revTargetId, revNote);
+    const res = await requestPaymentRevision(revTargetId, revNote);
     if (!res.ok && res.error) {
       setRevErr(res.error);
       return;
@@ -89,14 +89,15 @@ export function AdminDashboard() {
     setRevErr('');
   };
 
-  const handleRejectGuideSubmit = (e: React.FormEvent) => {
+  const handleRejectGuideSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rejGuideId) return;
     if (rejGuideReason.trim().length < 5) {
       setRejGuideErr('Alasan penolakan wajib diisi minimal 5 karakter.');
       return;
     }
-    rejectGuideApplicant(rejGuideId, rejGuideReason);
+    const res = await rejectGuideApplicant(rejGuideId, rejGuideReason);
+    if (!res.ok) { setRejGuideErr(res.error ?? 'Gagal menolak pendaftaran.'); return; }
     setRejGuideId(null);
     setRejGuideReason('');
     setRejGuideErr('');
@@ -289,14 +290,12 @@ export function AdminDashboard() {
                       Preview Bukti Transfer ({b.paymentProof?.fileName})
                     </p>
                     {b.paymentProof?.fileDataUrl ? (
-                      <img
-                        src={b.paymentProof.fileDataUrl}
-                        alt={`Bukti transfer ${b.code}`}
-                        className="w-full max-h-56 object-contain rounded-lg border border-[#CBD5E1] bg-white"
-                      />
-                    ) : (
-                      <p className="text-xs text-slate-500">Preview tidak tersedia.</p>
-                    )}
+                      b.paymentProof.fileName.toLowerCase().endsWith('.pdf') ? (
+                        <a href={b.paymentProof.fileDataUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[#0077C8] underline">Buka bukti pembayaran PDF</a>
+                      ) : (
+                        <img src={b.paymentProof.fileDataUrl} alt={`Bukti transfer ${b.code}`} className="w-full max-h-56 object-contain rounded-lg border border-[#CBD5E1] bg-white" />
+                      )
+                    ) : <p className="text-xs text-slate-500">Preview tidak tersedia.</p>}
                   </div>
                 </div>
               );

@@ -1,0 +1,101 @@
+-- TOBAGUIDE CATALOG MIGRATION V2
+-- Jalankan SATU KALI setelah schema v1. Menambahkan katalog demo yang sebelumnya hanya ada di seedData.ts.
+-- Guide demo tidak memiliki akun login; Guide sungguhan tetap mendaftar lewat halaman Registrasi Guide.
+
+alter table public.guide_profiles alter column user_id drop not null;
+alter table public.guide_profiles add column if not exists is_demo boolean not null default false;
+
+insert into public.guide_profiles (
+  id,user_id,is_demo,name,email,phone,location,area_label,bio,certification,experience_years,
+  specialties,languages,rating,review_count,completed_trips,verification_status,rejection_reason,
+  document_name,unavailable_dates,joined_at
+)
+select x.id,x.user_id,x.is_demo,x.name,x.email,x.phone,x.location,x.area_label,x.bio,x.certification,
+  x.experience_years,x.specialties,x.languages,x.rating,x.review_count,x.completed_trips,
+  x.verification_status,x.rejection_reason,x.document_name,x.unavailable_dates,x.joined_at
+from jsonb_to_recordset($guides$[{"id": "guide-lamhot", "user_id": null, "is_demo": true, "name": "Lamhot Sihombing", "email": "lamhot@tobaguide.id", "phone": "081264501122", "location": "Samosir", "area_label": "Samosir & Tomok", "bio": "Putra asli Tomok dengan 7 tahun pengalaman memandu wisatawan domestik dan mancanegara menyusuri situs sejarah Raja Sidabutar, Batu Persidangan Ambarita, dan sudut fotografi senja di Semenanjung Tuktuk.", "certification": "Sertifikat Pemandu Wisata HPI Sumut #HPI-1208", "experience_years": 7, "specialties": ["Budaya Batak", "Fotografi"], "languages": ["Indonesia", "Inggris", "Batak"], "rating": 4.9, "review_count": 2, "completed_trips": 68, "verification_status": "Terverifikasi", "rejection_reason": null, "document_name": "sertifikat_hpi_lamhot.pdf", "unavailable_dates": ["2026-11-26", "2026-12-03"], "joined_at": "2025-04-12"}, {"id": "guide-ramos", "user_id": null, "is_demo": true, "name": "Ramos Simbolon", "email": "ramos@tobaguide.id", "phone": "081370224488", "location": "Samosir", "area_label": "Samosir", "bio": "Spesialis tur keliling Pulau Samosir seharian penuh. Menguasai rute darat dan dermaga lokal, rekomendasi kuliner autentik Toba, serta spot panorama tersembunyi di sekitar Danau Sidihoni.", "certification": "Lisensi Pemandu Geopark Kaldera Toba #GKT-0419", "experience_years": 6, "specialties": ["Wisata Alam", "Budaya Batak", "Kuliner Lokal"], "languages": ["Indonesia", "Inggris", "Batak"], "rating": 4.9, "review_count": 1, "completed_trips": 54, "verification_status": "Terverifikasi", "rejection_reason": null, "document_name": "lisensi_geopark_ramos.pdf", "unavailable_dates": ["2026-11-29"], "joined_at": "2025-05-03"}, {"id": "guide-marlina", "user_id": null, "is_demo": true, "name": "Marlina Simanjuntak", "email": "marlina@tobaguide.id", "phone": "082166778899", "location": "Parapat", "area_label": "Parapat", "bio": "Pemandu ramah berbasis di Parapat yang fokus pada tur keluarga, sejarah pengasingan Bung Karno di Pesanggrahan Parapat, serta perjalanan kapal wisata menuju Batu Gantung.", "certification": "Sertifikat Kompetensi BNSP Tour Guide #BNSP-8832", "experience_years": 5, "specialties": ["Wisata Alam", "Budaya Batak"], "languages": ["Indonesia", "Inggris"], "rating": 4.8, "review_count": 1, "completed_trips": 41, "verification_status": "Terverifikasi", "rejection_reason": null, "document_name": "bnsp_marlina.pdf", "unavailable_dates": ["2026-11-27"], "joined_at": "2025-06-18"}, {"id": "guide-grace", "user_id": null, "is_demo": true, "name": "Grace Pasaribu", "email": "grace@tobaguide.id", "phone": "085277889900", "location": "Balige", "area_label": "Balige", "bio": "Pecinta wastra Batak dan kuliner Toba. Mengajak wisatawan bertemu penenun Ulos tradisional di Balige, mengeksplorasi arsitektur Pasar Balerong, dan mengabadikan momen terbaik di Museum TB Silalahi Center.", "certification": "Pemandu Budaya & Heritage Toba Selatan #TB-0911", "experience_years": 5, "specialties": ["Budaya Batak", "Kuliner Lokal", "Fotografi"], "languages": ["Indonesia", "Inggris", "Batak"], "rating": 4.9, "review_count": 1, "completed_trips": 49, "verification_status": "Terverifikasi", "rejection_reason": null, "document_name": "sertifikat_budaya_grace.pdf", "unavailable_dates": ["2026-12-01"], "joined_at": "2025-07-02"}, {"id": "guide-bonar", "user_id": null, "is_demo": true, "name": "Bonar Siregar", "email": "bonar@tobaguide.id", "phone": "081288990011", "location": "Tele & Sipinsur", "area_label": "Tele & Sipinsur", "bio": "Pemandu petualangan alam dan trekking dataran tinggi Tele hingga Geosite Sipinsur. Terlatih dalam keselamatan jalur pegunungan dan membaca cuaca kaldera untuk pendakian santai maupun sunrise trek.", "certification": "Sertifikat Pemandu Gunung & Alam Terbuka APGI #APGI-334", "experience_years": 8, "specialties": ["Trekking", "Wisata Alam"], "languages": ["Indonesia", "Batak"], "rating": 4.8, "review_count": 1, "completed_trips": 63, "verification_status": "Terverifikasi", "rejection_reason": null, "document_name": "apgi_bonar.pdf", "unavailable_dates": ["2026-11-30"], "joined_at": "2025-08-14"}, {"id": "guide-natalia", "user_id": null, "is_demo": true, "name": "Natalia Manurung", "email": "natalia@tobaguide.id", "phone": "081399001122", "location": "Samosir", "area_label": "Samosir · Harian Boho", "bio": "Pemandu wisata alam di sisi barat Samosir. Mengantar Anda menikmati kesegaran Air Terjun Efrata dan menyusuri sabana hijau Bukit Holbung untuk pemandangan kaldera 360 derajat.", "certification": "Sertifikat Eko-Wisata Geopark Toba #EKO-512", "experience_years": 4, "specialties": ["Wisata Alam", "Trekking", "Fotografi"], "languages": ["Indonesia", "Inggris"], "rating": 4.7, "review_count": 1, "completed_trips": 34, "verification_status": "Terverifikasi", "rejection_reason": null, "document_name": "ekowisata_natalia.pdf", "unavailable_dates": ["2026-12-04"], "joined_at": "2025-09-20"}, {"id": "guide-togar", "user_id": null, "is_demo": true, "name": "Togar Hutabarat", "email": "togar@tobaguide.id", "phone": "082245678901", "location": "Tuktuk", "area_label": "Tuktuk & Ambarita", "bio": "Penggiat sepeda santai dan wisata kuliner kopi lokal di Semenanjung Tuktuk. Menguasai cerita rakyat Samosir dan jalur bersepeda tepi danau.", "certification": "Anggota Komunitas Sadar Wisata (Pokdarwis) Tuktuk", "experience_years": 3, "specialties": ["Kuliner Lokal", "Wisata Alam"], "languages": ["Indonesia", "Batak"], "rating": 4.8, "review_count": 0, "completed_trips": 0, "verification_status": "Menunggu Verifikasi", "rejection_reason": null, "document_name": "ktp_dan_sk_pokdarwis_togar.pdf", "unavailable_dates": [], "joined_at": "2026-11-18"}]$guides$::jsonb) as x(
+  id text,user_id uuid,is_demo boolean,name text,email text,phone text,location text,area_label text,bio text,
+  certification text,experience_years integer,specialties text[],languages text[],rating numeric,
+  review_count integer,completed_trips integer,verification_status public.guide_verification_status,
+  rejection_reason text,document_name text,unavailable_dates date[],joined_at date
+)
+on conflict (id) do nothing;
+
+insert into public.tour_packages (
+ id,guide_id,title,location,category,price,duration_hours,distance_km,max_participants,meeting_point,
+ meeting_point_detail,start_time,short_description,itinerary,includes,excludes,image_url,is_featured
+)
+select x.id,x.guide_id,x.title,x.location,x.category,x.price,x.duration_hours,x.distance_km,x.max_participants,
+ x.meeting_point,x.meeting_point_detail,x.start_time,x.short_description,x.itinerary,x.includes,x.excludes,x.image_url,x.is_featured
+from jsonb_to_recordset($packages$[{"id": "pkg-jelajah-samosir", "guide_id": "guide-lamhot", "title": "Jelajah Budaya Samosir", "location": "Tomok", "category": "Budaya Batak", "price": 350000, "duration_hours": 4, "distance_km": 18, "max_participants": 4, "meeting_point": "Pelabuhan Tomok", "meeting_point_detail": "Gerbang utama Pelabuhan Penyeberangan Tomok, dekat patung Sigale-gale.", "start_time": "08:30 WIB", "short_description": "Telusuri warisan leluhur Batak Toba di Desa Tomok, Makam Raja Sidabutar, hingga Batu Persidangan Huta Siallagan dengan narasi sejarah mendalam.", "itinerary": ["08:30 — Penyambutan di Pelabuhan Tomok & pengenalan budaya Batak", "09:00 — Eksplorasi Makam Raja Sidabutar dan Rumah Bolon berukir Gorga", "10:15 — Pertunjukan tarian tradisional Sigale-gale", "11:15 — Kunjungan ke Batu Persidangan Kuno Huta Siallagan Ambarita", "12:30 — Tur selesai kembali di titik awal / rekomendasi makan siang tepi danau"], "includes": ["Jasa pemandu lokal bersertifikat (4 jam)", "Pendampingan narasi sejarah & budaya Batak", "Dokumentasi foto menggunakan kamera peserta", "Air mineral 600ml per peserta"], "excludes": ["Tiket masuk objek wisata (estimasi Rp 15.000/orang)", "Transportasi pribadi / sewa motor", "Makan siang dan pengeluaran pribadi"], "image_url": "/images/pkg_samosir_culture_1795261278359.jpg", "is_featured": true}, {"id": "pkg-sunset-tuktuk", "guide_id": "guide-lamhot", "title": "Sunset Photography Tuktuk", "location": "Tuktuk", "category": "Fotografi", "price": 300000, "duration_hours": 3, "distance_km": 10, "max_participants": 3, "meeting_point": "Dermaga Tuktuk", "meeting_point_detail": "Area tunggu Dermaga Umum Tuktuk Siadong depan kafe tepi danau.", "start_time": "15:30 WIB", "short_description": "Berburu cahaya senja keemasan Danau Toba di sudut-sudut terbaik Semenanjung Tuktuk dengan arahan komposisi foto dari pemandu lokal.", "itinerary": ["15:30 — Kumpul di Dermaga Tuktuk & briefing rute spot foto", "16:00 — Jalan santai menyusuri teluk tenang & dermaga kayu tradisional", "17:15 — Spot golden hour di tanjung barat Tuktuk menghadap kaldera", "18:30 — Sesi selesai dengan rekomendasi kedai kopi lokal"], "includes": ["Pemandu fotografer lokal (3 jam)", "Panduan pose & sudut terbaik golden hour", "Kopi atau teh hangat di akhir sesi"], "excludes": ["Kamera pribadi / perlengkapan tripod", "Transportasi menuju Dermaga Tuktuk"], "image_url": "/images/hero_lake_toba_1795261278571.jpg", "is_featured": false}, {"id": "pkg-keliling-samosir", "guide_id": "guide-ramos", "title": "Keliling Samosir Full Day", "location": "Samosir", "category": "Wisata Alam", "price": 550000, "duration_hours": 7, "distance_km": 45, "max_participants": 5, "meeting_point": "Pangururan Waterfront", "meeting_point_detail": "Area plaza utama Waterfront Pangururan dekat Jembatan Tano Ponggol.", "start_time": "08:00 WIB", "short_description": "Rute lengkap seharian menjelajahi jantung Pulau Samosir: Jembatan Tano Ponggol, Danau Sidihoni, sumber air panas, hingga desa tenun tradisional.", "itinerary": ["08:00 — Bertemu di Pangururan Waterfront", "09:00 — Menyusuri Danau Sidihoni (danau di atas danau)", "11:00 — Kunjungan desa tenun Ulos Lumban Suhi-suhi", "12:30 — Istirahat makan siang kuliner khas Danau Toba", "14:00 — Relaksasi pemandangan kaldera & Jembatan Tano Ponggol", "15:00 — Tur selesai di Pangururan"], "includes": ["Pemandu lokal penuh waktu (7 jam)", "Perencanaan rute efisien & pendampingan penuh", "Air mineral & snack tradisional Batak"], "excludes": ["Sewa kendaraan (mobil/motor)", "Makan siang & tiket masuk wisata"], "image_url": "/images/hero_lake_toba_1795261278571.jpg", "is_featured": true}, {"id": "pkg-parapat-tour", "guide_id": "guide-marlina", "title": "Parapat City & Lake Tour", "location": "Parapat", "category": "Wisata Alam", "price": 400000, "duration_hours": 4, "distance_km": 15, "max_participants": 4, "meeting_point": "Pelabuhan Tiga Raja Parapat", "meeting_point_detail": "Loket informasi wisata gerbang Pelabuhan Tiga Raja Parapat.", "start_time": "09:00 WIB", "short_description": "Menikmati pesona kota wisata Parapat dari sejarah Pesanggrahan Bung Karno hingga panorama tepi danau yang sejuk dan ramah keluarga.", "itinerary": ["09:00 — Titik kumpul di Pelabuhan Tiga Raja Parapat", "09:30 — Kunjungan ke Rumah Pengasingan Bung Karno dengan panorama danau", "11:00 — Pantai Bebas Parapat & landmark I Love Lake Toba", "12:15 — Tur kuliner ringan & oleh-oleh khas Parapat", "13:00 — Tur selesai"], "includes": ["Pemandu lokal berlisensi BNSP (4 jam)", "Penjelasan sejarah kota Parapat", "Air mineral botol"], "excludes": ["Tiket kapal wisata jika ingin menyeberang", "Makan siang & belanja oleh-oleh"], "image_url": "/images/pkg_samosir_culture_1795261278359.jpg", "is_featured": true}, {"id": "pkg-balige-heritage", "guide_id": "guide-grace", "title": "Balige Heritage & Foto", "location": "Balige", "category": "Budaya Batak", "price": 375000, "duration_hours": 4, "distance_km": 12, "max_participants": 4, "meeting_point": "Museum TB Silalahi Center", "meeting_point_detail": "Area lobi parkir utama Museum Batak TB Silalahi Center Balige.", "start_time": "09:00 WIB", "short_description": "Mengenal peradaban Batak Toba di Museum TB Silalahi Center, berfoto di tepi Pantai Lumban Bulbul, dan menikmati suasana Balige yang autentik.", "itinerary": ["09:00 — Bertemu di Museum TB Silalahi Center", "09:30 — Tur kurasi koleksi sejarah & artefak Batak", "11:00 — Menuju Pantai Pasir Putih Lumban Bulbul Balige", "12:30 — Sesi foto lanskap danau & perahu tradisional", "13:00 — Tur selesai"], "includes": ["Pemandu lokal Balige (4 jam)", "Narasi koleksi museum & tradisi masyarakat Toba", "Bantuan dokumentasi foto perjalanan"], "excludes": ["Tiket masuk Museum TB Silalahi Center", "Transportasi lokal antar titik"], "image_url": "/images/pkg_balige_heritage_1795261279784.jpg", "is_featured": true}, {"id": "pkg-ulos-kuliner", "guide_id": "guide-grace", "title": "Ulos & Kuliner Khas Toba", "location": "Balige", "category": "Kuliner Lokal", "price": 320000, "duration_hours": 3.5, "distance_km": 8, "max_participants": 4, "meeting_point": "Pasar Balerong Balige", "meeting_point_detail": "Pintu masuk utara Pasar Tradisional Balerong Balige (bangunan atap Batak).", "start_time": "08:30 WIB", "short_description": "Berjalan menyusuri Pasar Balerong Balige yang ikonik, mencicipi jajanan tradisional Ombus-ombus & Sasagun, serta belajar filosofi motif kain Ulos.", "itinerary": ["08:30 — Kumpul di Pasar Balerong Balige", "09:00 — Mencicipi kuliner pagi khas Batak (Ombus-ombus, Lappet, Kopi Siborongborong)", "10:15 — Bertemu penenun Ulos lokal & demonstrasi alat tenun Gedogan", "11:45 — Rekomendasi santap siang tepi danau & selesai"], "includes": ["Pemandu ahli kuliner & wastra lokal (3,5 jam)", "Voucher cicip jajanan tradisional pasar", "Penerjemah interaksi dengan pengrajin lokal"], "excludes": ["Pembelian kain Ulos atau suvenir pribadi", "Makan siang utama"], "image_url": "/images/pkg_balige_heritage_1795261279784.jpg", "is_featured": false}, {"id": "pkg-trekking-tele", "guide_id": "guide-bonar", "title": "Trekking Tele & Sipinsur", "location": "Tele & Sipinsur", "category": "Trekking", "price": 450000, "duration_hours": 5, "distance_km": 20, "max_participants": 6, "meeting_point": "Menara Pandang Tele", "meeting_point_detail": "Area pelataran parkir gerbang utama Menara Pandang Tele.", "start_time": "07:00 WIB", "short_description": "Pendakian ringan menyusuri hutan pinus sejuk dari kawasan Tele menuju Geosite Sipinsur dengan panorama megah Pulau Samosir dari ketinggian.", "itinerary": ["07:00 — Briefing keselamatan & pemanasan di Menara Pandang Tele", "07:45 — Trekking ringan jalur perbukitan pinus berkabut", "09:30 — Menikmati lanskap Kaldera Toba dari gardu pandang Sipinsur", "11:00 — Rehat kopi hangat & snack pendakian", "12:00 — Kembali ke titik akhir & selesai"], "includes": ["Pemandu trekking bersertifikat APGI (5 jam)", "Perlengkapan P3K standar & tracking pole pinjaman", "Air mineral dan kopi/teh hangat di Sipinsur"], "excludes": ["Sepatu trekking pribadi & jaket", "Tiket masuk kawasan Sipinsur & Tele"], "image_url": "/images/pkg_tele_sipinsur_1795261278682.jpg", "is_featured": true}, {"id": "pkg-efrata-holbung", "guide_id": "guide-natalia", "title": "Air Terjun Efrata & Bukit Holbung", "location": "Samosir", "category": "Wisata Alam", "price": 420000, "duration_hours": 5, "distance_km": 25, "max_participants": 5, "meeting_point": "Simpang Efrata Harian Boho", "meeting_point_detail": "Pos retribusi simpang jalan menuju Air Terjun Efrata, Kec. Harian.", "start_time": "08:00 WIB", "short_description": "Kombinasi wisata alam menyegarkan: merasakan kabut sejuk Air Terjun Efrata lalu mendaki bukit hijau Teletubbies di Bukit Holbung.", "itinerary": ["08:00 — Bertemu di Simpang Efrata Harian Boho", "08:30 — Eksplorasi & sesi foto di Air Terjun Efrata", "10:15 — Perjalanan menuju kaki Bukit Holbung", "10:45 — Pendakian santai 20 menit menuju puncak Bukit Holbung", "12:30 — Turun bukit & tur selesai"], "includes": ["Pemandu eko-wisata lokal (5 jam)", "Pendampingan jalur & spot foto terbaik", "Air mineral 600ml per orang"], "excludes": ["Retribusi masuk Bukit Holbung & Air Terjun Efrata", "Transportasi antar dua lokasi"], "image_url": "/images/pkg_efrata_waterfall_1795261279867.jpg", "is_featured": true}]$packages$::jsonb) as x(
+ id text,guide_id text,title text,location text,category text,price numeric,duration_hours numeric,distance_km numeric,
+ max_participants integer,meeting_point text,meeting_point_detail text,start_time text,short_description text,
+ itinerary text[],includes text[],excludes text[],image_url text,is_featured boolean
+)
+on conflict (id) do nothing;
+
+-- Katalog demo hanya untuk eksplorasi. Gunakan Guide sungguhan yang mendaftar melalui aplikasi
+-- untuk menguji penerimaan booking dan pengelolaan paket secara end-to-end.
+select 'guide_profiles' as table_name, count(*) as rows from public.guide_profiles
+union all select 'tour_packages', count(*) from public.tour_packages;
+
+-- Server-side guard: packages owned by catalogue-only demo guides cannot receive real bookings.
+create or replace function public.create_booking(
+  p_package_id text,
+  p_travel_date date,
+  p_participants integer,
+  p_notes text default '',
+  p_tourist_name text default null,
+  p_tourist_phone text default null
+)
+returns public.bookings
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_profile public.profiles%rowtype;
+  v_package public.tour_packages%rowtype;
+  v_guide_status public.guide_verification_status;
+  v_booking public.bookings%rowtype;
+  v_id text;
+  v_code text;
+begin
+  if auth.uid() is null or public.current_app_role() <> 'wisatawan'::public.app_role then
+    raise exception 'Hanya akun Wisatawan yang dapat membuat pemesanan.';
+  end if;
+  select * into v_profile from public.profiles where id = auth.uid();
+  select * into v_package from public.tour_packages where id = p_package_id;
+  if not found then raise exception 'Paket wisata tidak ditemukan.'; end if;
+
+  select verification_status into v_guide_status
+  from public.guide_profiles
+  where id = v_package.guide_id and user_id is not null;
+  if v_guide_status is distinct from 'Terverifikasi'::public.guide_verification_status then
+    raise exception 'Paket katalog demo atau Guide belum terverifikasi. Pilih paket dari Guide yang sudah memiliki akun aktif.';
+  end if;
+  if p_travel_date < (now() at time zone 'Asia/Jakarta')::date then
+    raise exception 'Tanggal perjalanan tidak boleh di masa lalu.';
+  end if;
+  if p_participants < 1 or p_participants > v_package.max_participants then
+    raise exception 'Jumlah peserta melebihi kapasitas paket.';
+  end if;
+
+  v_id := 'bkg-' || gen_random_uuid()::text;
+  v_code := '#TG-' || to_char(now() at time zone 'Asia/Jakarta', 'YYMMDD') || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+  insert into public.bookings (
+    id, code, tourist_id, tourist_name, tourist_phone, tourist_email,
+    guide_id, package_id, package_title, location, travel_date, start_time,
+    participants, notes, package_price, service_fee, total_amount, status
+  ) values (
+    v_id, v_code, auth.uid(),
+    coalesce(nullif(trim(p_tourist_name), ''), v_profile.full_name),
+    coalesce(nullif(trim(p_tourist_phone), ''), v_profile.phone),
+    v_profile.email, v_package.guide_id, v_package.id, v_package.title,
+    v_package.location, p_travel_date, v_package.start_time,
+    p_participants, coalesce(trim(p_notes), ''), v_package.price, 5000,
+    v_package.price + 5000, 'Menunggu Konfirmasi Guide'
+  ) returning * into v_booking;
+  return v_booking;
+end;
+$$;

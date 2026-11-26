@@ -32,8 +32,11 @@ export function AuthPage() {
     pendingBookingPackageId,
     state,
     loginWithEmail,
+    requestPasswordReset,
     registerTourist,
     registerGuideApplicant,
+    completePasswordSetup,
+    showToast,
   } = useApp();
 
   const [tab, setTab] = useState<'login' | 'register' | 'register-guide'>(authTab);
@@ -76,7 +79,7 @@ export function AuthPage() {
     ? state.packages.find((p) => p.id === pendingBookingPackageId)
     : null;
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
     const emailCheck = validateEmail(loginEmail);
@@ -89,13 +92,25 @@ export function AuthPage() {
       setLoginError('Kata sandi wajib diisi.');
       return;
     }
-    const res = loginWithEmail(loginEmail, loginPassword);
+    const res = await loginWithEmail(loginEmail, loginPassword);
     if (!res.ok && res.error) {
       setLoginError(res.error);
     }
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handlePasswordResetRequest = async () => {
+    setLoginError('');
+    const emailCheck = validateEmail(loginEmail);
+    if (emailCheck) {
+      setLoginEmailErr(emailCheck);
+      return;
+    }
+    setLoginEmailErr('');
+    const result = await requestPasswordReset(loginEmail);
+    if (!result.ok) setLoginError(result.error ?? 'Permintaan pemulihan kata sandi gagal.');
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setRegServerErr('');
     const errs = validateRegisterForm({
@@ -107,7 +122,7 @@ export function AuthPage() {
     setRegErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
-    const res = registerTourist({
+    const res = await registerTourist({
       name: regName,
       email: regEmail,
       phone: regPhone,
@@ -118,7 +133,7 @@ export function AuthPage() {
     }
   };
 
-  const handleGuideRegSubmit = (e: React.FormEvent) => {
+  const handleGuideRegSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setGServerErr('');
     const errs = validateGuideRegistrationForm({
@@ -136,7 +151,7 @@ export function AuthPage() {
     setGErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
-    const res = registerGuideApplicant({
+    const res = await registerGuideApplicant({
       name: gName,
       email: gEmail,
       phone: gPhone,
@@ -153,6 +168,32 @@ export function AuthPage() {
     }
   };
 
+  const [inviteFlow, setInviteFlow] = useState(() => /type=(invite|recovery)/.test(window.location.hash) || new URLSearchParams(window.location.search).has('code'));
+  const [invitePassword, setInvitePassword] = useState('');
+  const [invitePasswordConfirm, setInvitePasswordConfirm] = useState('');
+  const [invitePasswordError, setInvitePasswordError] = useState('');
+
+  const handlePasswordSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInvitePasswordError('');
+    if (invitePassword.length < 8) {
+      setInvitePasswordError('Kata sandi minimal 8 karakter.');
+      return;
+    }
+    if (invitePassword !== invitePasswordConfirm) {
+      setInvitePasswordError('Konfirmasi kata sandi tidak sama.');
+      return;
+    }
+    const result = await completePasswordSetup(invitePassword);
+    if (result.ok) {
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      setInviteFlow(false);
+      showToast('Kata sandi berhasil disiapkan. Anda dapat menggunakan akun TobaGuide.');
+    } else {
+      setInvitePasswordError(result.error ?? 'Gagal menyimpan kata sandi.');
+    }
+  };
+
   const toggleSpecialty = (spec: GuideSpecialty) => {
     setGSpecialties((prev) =>
       prev.includes(spec) ? prev.filter((s) => s !== spec) : [...prev, spec]
@@ -164,6 +205,23 @@ export function AuthPage() {
       prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang]
     );
   };
+
+  if (inviteFlow) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-7 shadow-sm">
+          <h1 className="text-xl font-bold text-[#0B3B60]">Buat Kata Sandi Admin TobaGuide</h1>
+          <p className="text-sm text-slate-600 mt-2">Undangan berhasil dibuka. Buat kata sandi pribadi sebelum menggunakan akun Admin.</p>
+          {invitePasswordError && <div className="mt-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">{invitePasswordError}</div>}
+          <form onSubmit={handlePasswordSetup} className="mt-5 space-y-4">
+            <div><label className="block text-xs font-semibold mb-1">Kata sandi baru</label><input type="password" minLength={8} required value={invitePassword} onChange={e=>setInvitePassword(e.target.value)} className="w-full px-3 py-2.5 border border-slate-200 rounded-lg" autoComplete="new-password" /></div>
+            <div><label className="block text-xs font-semibold mb-1">Konfirmasi kata sandi</label><input type="password" minLength={8} required value={invitePasswordConfirm} onChange={e=>setInvitePasswordConfirm(e.target.value)} className="w-full px-3 py-2.5 border border-slate-200 rounded-lg" autoComplete="new-password" /></div>
+            <button type="submit" className="w-full py-3 bg-[#0077C8] text-white font-semibold rounded-lg">Simpan Kata Sandi</button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -262,6 +320,11 @@ export function AuthPage() {
                 />
               </div>
 
+              <div className="flex justify-end">
+                <button type="button" onClick={handlePasswordResetRequest} className="text-xs font-semibold text-[#0077C8] hover:underline">
+                  Lupa kata sandi?
+                </button>
+              </div>
               <button
                 type="submit"
                 className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#0077C8] hover:bg-[#0062A6] rounded-lg transition-colors cursor-pointer"
