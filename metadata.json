@@ -1,0 +1,6 @@
+{
+  "name": "TobaGuide",
+  "description": "Satu Langkah, Beribu Keajaiban Toba — Marketplace pemandu wisata lokal Danau Toba.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
