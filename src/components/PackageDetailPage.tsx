@@ -14,6 +14,7 @@ import { useApp } from '../context/AppContext';
 import { SERVICE_FEE, calculateBookingTotal, formatRupiah } from '../utils/bookingLogic';
 import { GuideAvatar } from './GuideAvatar';
 import { ImageWithFallback } from './ImageWithFallback';
+import { GuideWhatsAppPreview } from './GuideWhatsAppPreview';
 
 export function PackageDetailPage() {
   const { state, selectedPackageId, navigate, startPackageBooking } = useApp();
@@ -237,6 +238,8 @@ export function PackageDetailPage() {
               </button>
             </div>
           )}
+
+          <GuideWhatsAppPreview />
         </aside>
       </div>
     </div>
