@@ -27,6 +27,7 @@ import { validateBookingForm, validatePaymentForm } from '../utils/validation';
 import { GuideAvatar } from './GuideAvatar';
 import { QrCodeSvg } from './QrCodeSvg';
 import { StatusBadge } from './StatusBadge';
+import { buildAdminWhatsAppLink } from '../lib/whatsapp';
 
 const PAYMENT_OPTIONS: {
   method: PaymentMethod;
@@ -200,7 +201,7 @@ export function BookingFlowPage() {
     e.preventDefault();
     if (!existingBooking) return;
     const errs = validatePaymentForm(paymentMethod, proofFileName, proofDataUrl, senderName);
-    if (!proofFile) errs.file = 'Pilih file bukti pembayaran yang akan diunggah.';
+    if (!proofFile) errs.proofFile = 'Pilih file bukti pembayaran yang akan diunggah.';
     setPaymentErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
@@ -717,6 +718,31 @@ export function BookingFlowPage() {
                   <img src={existingBooking.paymentProof.fileDataUrl} alt="Bukti transfer terkirim" className="max-h-48 rounded-lg border border-indigo-200 bg-white" />
                 )
               )}
+              <div className="rounded-xl border border-emerald-200 bg-white p-4 space-y-2">
+                <div className="flex items-center gap-2 text-emerald-800">
+                  <MessageCircle className="h-5 w-5 shrink-0" />
+                  <h3 className="text-sm font-bold">Butuh bantuan verifikasi pembayaran?</h3>
+                </div>
+                <p className="text-xs leading-relaxed text-slate-600">
+                  Jika pembayaran belum diverifikasi, hubungi Admin TobaGuide melalui WhatsApp dengan menyertakan kode pemesanan ini.
+                </p>
+                <a
+                  href={buildAdminWhatsAppLink({
+                    code: existingBooking.code,
+                    touristName: existingBooking.touristName,
+                    packageTitle: existingBooking.packageTitle,
+                    totalAmount: existingBooking.totalAmount,
+                    paymentMethod: existingBooking.paymentProof?.method,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#16A34A] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#15803D]"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Hubungi Admin via WhatsApp
+                </a>
+                <p className="text-[11px] text-slate-500">WhatsApp Admin TobaGuide · +62 812-6066-6804</p>
+              </div>
               <div>
                 <button
                   type="button"

@@ -129,3 +129,11 @@ Data dari perangkat berbeda tersimpan dalam PostgreSQL yang sama. Aplikasi melak
 - Login Admin gagal: pastikan email ada di Authentication → Users dan profilnya memiliki role `admin`.
 - Tautan email menuju localhost: periksa Authentication → URL Configuration dan pastikan redirect yang diminta sesuai domain Vercel atau localhost aktif.
 - Email rate limit: jangan mengirim undangan/reset berulang kali. Tunggu batas pulih atau siapkan SMTP khusus pada Authentication → SMTP Settings.
+
+## WhatsApp Admin TobaGuide
+
+Tombol WhatsApp Admin muncul pada detail booking Wisatawan hanya saat status `Menunggu Verifikasi Admin` setelah bukti pembayaran dikirim. Tombol membuka WhatsApp dengan pesan yang sudah berisi kode booking, nama wisatawan, paket, nominal, dan metode pembayaran. Pengguna masih harus menekan tombol Kirim di aplikasi WhatsApp.
+
+Nomor Admin saat ini `+62 812-6066-6804`. Nomor ini adalah kontak publik. Jika berubah, perbarui konstanta `ADMIN_WHATSAPP_NUMBER` pada `src/lib/whatsapp.ts`, kemudian jalankan `npm run build` dan deploy ulang. Nomor ini merupakan kontak publik sehingga tidak memerlukan Secret Key atau konfigurasi SMTP.
+
+Halaman profil Guide hanya memperlihatkan nomor contoh `+62 812-XXX-XXXX` dengan label demonstrasi; tidak ada tautan WhatsApp aktif untuk Guide.

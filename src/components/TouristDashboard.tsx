@@ -4,6 +4,7 @@ import {
   Calendar,
   HelpCircle,
   MapPin,
+  MessageCircle,
   MessageSquare,
   Star,
   Ticket,
@@ -19,6 +20,7 @@ import {
 } from '../utils/bookingLogic';
 import { validateReviewForm, validateWhatsApp } from '../utils/validation';
 import { StatusBadge } from './StatusBadge';
+import { buildAdminWhatsAppLink } from '../lib/whatsapp';
 
 const STATUS_TABS: TouristTabKey[] = [
   'Semua',
@@ -374,6 +376,23 @@ export function TouristDashboard() {
                           >
                             Lihat Detail Pesanan
                           </button>
+                        )}
+                        {b.status === 'Menunggu Verifikasi Admin' && (
+                          <a
+                            href={buildAdminWhatsAppLink({
+                              code: b.code,
+                              touristName: b.touristName,
+                              packageTitle: b.packageTitle,
+                              totalAmount: b.totalAmount,
+                              paymentMethod: b.paymentProof?.method,
+                            })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#15803D]"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            Hubungi Admin
+                          </a>
                         )}
 
                         {reviewEligible && (

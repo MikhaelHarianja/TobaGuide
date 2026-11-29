@@ -57,3 +57,9 @@ Output Vite adalah `dist/`.
 ## Batasan demonstrasi
 
 Data lama dari `localStorage` tidak otomatis dipindahkan. Guide demo adalah katalog, bukan akun login. Belum ada payment gateway. Dokumen verifikasi Guide hanya menyimpan nama dokumen, belum upload file.
+
+## WhatsApp contact
+
+- Wisatawan dapat menghubungi WhatsApp Admin saat booking berstatus `Menunggu Verifikasi Admin`. Nomor publik yang dipakai adalah `6281260666804` (format internasional tanpa `+`).
+- Profil Guide menampilkan nomor WhatsApp contoh yang tidak dapat diklik dan bukan nomor kontak sungguhan.
+- Untuk mengganti nomor Admin di kemudian hari, ubah konstanta `ADMIN_WHATSAPP_NUMBER` pada `src/lib/whatsapp.ts`, lalu build dan deploy ulang.

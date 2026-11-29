@@ -1,0 +1,4 @@
+# Tambahkan aturan ini ke .gitignore jika belum ada:
+.env.*
+!.env.example
+!.env.admin.local.example

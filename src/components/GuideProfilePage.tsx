@@ -7,6 +7,7 @@ import {
   Clock,
   Languages,
   MapPin,
+  MessageCircle,
   Route,
   Star,
   Users,
@@ -15,6 +16,7 @@ import { useApp } from '../context/AppContext';
 import { formatDateId, formatRupiah } from '../utils/bookingLogic';
 import { GuideAvatar } from './GuideAvatar';
 import { ImageWithFallback } from './ImageWithFallback';
+import { GUIDE_SAMPLE_WHATSAPP_DISPLAY } from '../lib/whatsapp';
 
 export function GuideProfilePage() {
   const { state, selectedGuideId, navigate } = useApp();
@@ -129,34 +131,52 @@ export function GuideProfilePage() {
             </div>
           </div>
 
-          {/* Unavailable Dates Panel */}
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
-            <div className="flex items-center gap-2 mb-2.5">
-              <CalendarX className="w-4 h-4 text-rose-600" />
-              <h3 className="text-sm font-bold text-[#0B3B60]">Jadwal Tidak Tersedia</h3>
-            </div>
-            {guide.unavailableDates.length === 0 ? (
-              <p className="text-xs text-slate-600">
-                Belum ada tanggal yang diblokir dalam waktu dekat. Anda dapat memilih tanggal
-                perjalanan yang sesuai.
-              </p>
-            ) : (
-              <>
-                <p className="text-xs text-slate-600 mb-2.5">
-                  Tanggal di bawah ini sudah penuh / diblokir pemandu dan tidak dapat dipesan:
+          <div className="space-y-4">
+            {/* Unavailable Dates Panel */}
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2.5">
+                <CalendarX className="w-4 h-4 text-rose-600" />
+                <h3 className="text-sm font-bold text-[#0B3B60]">Jadwal Tidak Tersedia</h3>
+              </div>
+              {guide.unavailableDates.length === 0 ? (
+                <p className="text-xs text-slate-600">
+                  Belum ada tanggal yang diblokir dalam waktu dekat. Anda dapat memilih tanggal
+                  perjalanan yang sesuai.
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {guide.unavailableDates.map((d) => (
-                    <span
-                      key={d}
-                      className="px-2 py-1 text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200 rounded tabular-nums"
-                    >
-                      {formatDateId(d)}
-                    </span>
-                  ))}
-                </div>
-              </>
-            )}
+              ) : (
+                <>
+                  <p className="text-xs text-slate-600 mb-2.5">
+                    Tanggal di bawah ini sudah penuh / diblokir pemandu dan tidak dapat dipesan:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {guide.unavailableDates.map((d) => (
+                      <span
+                        key={d}
+                        className="px-2 py-1 text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200 rounded tabular-nums"
+                      >
+                        {formatDateId(d)}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Demonstration-only Guide WhatsApp contact: intentionally not clickable. */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center gap-2 text-slate-700">
+                <MessageCircle className="h-4 w-4 text-emerald-600" />
+                <h3 className="text-sm font-bold text-[#0B3B60]">Kontak WhatsApp Guide</h3>
+              </div>
+              <p className="mt-2 text-sm font-semibold text-slate-700">{GUIDE_SAMPLE_WHATSAPP_DISPLAY}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                Contoh tampilan untuk demonstrasi. Nomor ini bukan kontak aktif dan tidak membuka WhatsApp.
+              </p>
+              <span className="mt-3 inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-400">
+                <MessageCircle className="h-3.5 w-3.5" />
+                Hubungi Guide (Contoh)
+              </span>
+            </div>
           </div>
         </div>
       </section>
