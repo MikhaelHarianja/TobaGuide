@@ -7,16 +7,20 @@ import {
   Clock,
   Languages,
   MapPin,
-  MessageCircle,
   Route,
   Star,
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDateId, formatRupiah } from '../utils/bookingLogic';
+import {
+  formatDurationLabel,
+  formatPackageDisplayTitle,
+  resolvePackageImageUrl,
+} from '../utils/packageDisplay';
 import { GuideAvatar } from './GuideAvatar';
 import { ImageWithFallback } from './ImageWithFallback';
-import { GUIDE_SAMPLE_WHATSAPP_DISPLAY } from '../lib/whatsapp';
+import { GuideWhatsAppPreview } from './GuideWhatsAppPreview';
 
 export function GuideProfilePage() {
   const { state, selectedGuideId, navigate } = useApp();
@@ -27,11 +31,13 @@ export function GuideProfilePage() {
   if (!guide) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16 text-center">
-        <p className="text-base font-semibold text-[#0B3B60]">Profil pemandu tidak ditemukan.</p>
+        <p className="font-editorial text-lg font-semibold text-[#153B46]">
+          Profil pemandu tidak ditemukan.
+        </p>
         <button
           type="button"
           onClick={() => navigate('guides')}
-          className="mt-4 px-4 py-2 text-sm font-semibold text-white bg-[#0077C8] rounded-lg"
+          className="mt-4 px-5 py-2.5 text-sm font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] rounded-xl cursor-pointer"
         >
           Kembali ke Cari Guide
         </button>
@@ -39,6 +45,7 @@ export function GuideProfilePage() {
     );
   }
 
+  const isVerified = guide.verificationStatus === 'Terverifikasi';
   const guidePackages = state.packages.filter((p) => p.guideId === guide.id);
   const guideReviews = state.reviews.filter((r) => r.guideId === guide.id);
 
@@ -47,240 +54,219 @@ export function GuideProfilePage() {
       <button
         type="button"
         onClick={() => navigate('guides')}
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0077C8] hover:text-[#0062A6] mb-6 cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2F7774] hover:text-[#153B46] mb-6 cursor-pointer transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Kembali ke Jelajahi Guide</span>
       </button>
 
       {/* Profile Header Card */}
-      <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8">
+      <section className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 sm:p-8">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div className="flex items-start gap-5">
-            <GuideAvatar
-              name={guide.name}
-              verified={guide.verificationStatus === 'Terverifikasi'}
-              size="lg"
-            />
+            <GuideAvatar name={guide.name} verified={isVerified} size="lg" />
             <div>
-              <p className="text-xs font-semibold text-[#0077C8] mb-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#2F7774] mb-1">
                 Profil Publik Pemandu Lokal
               </p>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-bold text-[#0B3B60]">{guide.name}</h1>
-                {guide.verificationStatus === 'Terverifikasi' && (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0077C8] bg-[#EAF4FC] px-2.5 py-1 rounded-md border border-[#BAE0FC]">
+                <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#153B46]">
+                  {guide.name}
+                </h1>
+                {isVerified && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D5451] bg-[#E5F1EF] px-2.5 py-1 rounded-md border border-[#BFDCD9]">
                     <BadgeCheck className="w-3.5 h-3.5" />
                     Terverifikasi
                   </span>
                 )}
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-600">
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[#526063]">
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-[#0077C8]" />
+                  <MapPin className="w-4 h-4 text-[#B96D52]" />
                   {guide.areaLabel}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Languages className="w-4 h-4 text-[#0077C8]" />
+                  <Languages className="w-4 h-4 text-[#2F7774]" />
                   {guide.languages.join(', ')}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-[#0077C8]" />
+                  <Award className="w-4 h-4 text-[#2F7774]" />
                   {guide.experienceYears} tahun pengalaman
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 shrink-0">
+          <div className="grid grid-cols-3 gap-4 bg-[#F6F3EC] border border-[#E2D9C8] rounded-xl p-4 shrink-0">
             <div className="text-center">
-              <p className="text-xs text-slate-500">Rating</p>
-              <p className="text-lg font-bold text-[#0B3B60] tabular-nums flex items-center justify-center gap-1">
-                <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+              <p className="text-xs text-[#526063]">Rating</p>
+              <p className="text-lg font-bold text-[#153B46] tabular-nums flex items-center justify-center gap-1 mt-0.5">
+                <Star className="w-4 h-4 text-[#B99A62] fill-[#B99A62]" />
                 {guide.rating.toFixed(1)}
               </p>
             </div>
-            <div className="text-center border-x border-[#E2E8F0] px-3">
-              <p className="text-xs text-slate-500">Ulasan</p>
-              <p className="text-lg font-bold text-[#0B3B60] tabular-nums">
+            <div className="text-center border-x border-[#E2D9C8] px-3">
+              <p className="text-xs text-[#526063]">Ulasan</p>
+              <p className="text-lg font-bold text-[#153B46] tabular-nums mt-0.5">
                 {guide.reviewCount}
               </p>
             </div>
             <div className="text-center">
-              <p className="text-xs text-slate-500">Perjalanan</p>
-              <p className="text-lg font-bold text-[#0B3B60] tabular-nums">
+              <p className="text-xs text-[#526063]">Perjalanan</p>
+              <p className="text-lg font-bold text-[#153B46] tabular-nums mt-0.5">
                 {guide.completedTrips}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="mt-6 pt-6 border-t border-[#E2E8F0] grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="mt-6 pt-6 border-t border-[#E2D9C8] grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-3">
-            <h2 className="text-base font-bold text-[#0B3B60]">Tentang Pemandu</h2>
-            <p className="text-sm text-slate-700 leading-relaxed">{guide.bio}</p>
-            <div className="pt-2 space-y-1 text-xs text-slate-600">
+            <h2 className="text-base font-bold text-[#153B46]">Tentang Pemandu</h2>
+            <p className="text-sm text-[#202A2C] leading-relaxed">{guide.bio}</p>
+            <div className="pt-2 space-y-1.5 text-xs text-[#526063]">
               <p>
-                <span className="font-semibold text-[#0B3B60]">Sertifikasi Lokal:</span>{' '}
+                <span className="font-semibold text-[#153B46]">Sertifikasi Lokal:</span>{' '}
                 {guide.certification}
               </p>
               <p>
-                <span className="font-semibold text-[#0B3B60]">Spesialisasi:</span>{' '}
+                <span className="font-semibold text-[#153B46]">Spesialisasi:</span>{' '}
                 {guide.specialties.join(' · ')}
               </p>
             </div>
           </div>
 
           <div className="space-y-4">
-            {/* Unavailable Dates Panel */}
-            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
+            {/* Availability details are private; visitors only see a neutral notice. */}
+            <div className="bg-[#F6F3EC] border border-[#E2D9C8] rounded-xl p-4">
               <div className="flex items-center gap-2 mb-2.5">
-                <CalendarX className="w-4 h-4 text-rose-600" />
-                <h3 className="text-sm font-bold text-[#0B3B60]">Jadwal Tidak Tersedia</h3>
+                <CalendarX className="w-4 h-4 text-[#2F7774]" />
+                <h3 className="text-sm font-bold text-[#153B46]">Informasi Ketersediaan</h3>
               </div>
-              {guide.unavailableDates.length === 0 ? (
-                <p className="text-xs text-slate-600">
-                  Belum ada tanggal yang diblokir dalam waktu dekat. Anda dapat memilih tanggal
-                  perjalanan yang sesuai.
-                </p>
-              ) : (
-                <>
-                  <p className="text-xs text-slate-600 mb-2.5">
-                    Tanggal di bawah ini sudah penuh / diblokir pemandu dan tidak dapat dipesan:
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {guide.unavailableDates.map((d) => (
-                      <span
-                        key={d}
-                        className="px-2 py-1 text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200 rounded tabular-nums"
-                      >
-                        {formatDateId(d)}
-                      </span>
-                    ))}
-                  </div>
-                </>
-              )}
+              <p className="text-xs text-[#526063] leading-relaxed">
+                Jadwal pribadi pemandu tidak ditampilkan untuk umum. Ketersediaan tanggal akan
+                diperiksa saat Anda mengirim permintaan pemesanan.
+              </p>
             </div>
 
-            {/* Demonstration-only Guide WhatsApp contact: intentionally not clickable. */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div className="flex items-center gap-2 text-slate-700">
-                <MessageCircle className="h-4 w-4 text-emerald-600" />
-                <h3 className="text-sm font-bold text-[#0B3B60]">Kontak WhatsApp Guide</h3>
-              </div>
-              <p className="mt-2 text-sm font-semibold text-slate-700">{GUIDE_SAMPLE_WHATSAPP_DISPLAY}</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                Contoh tampilan untuk demonstrasi. Nomor ini bukan kontak aktif dan tidak membuka WhatsApp.
-              </p>
-              <span className="mt-3 inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-400">
-                <MessageCircle className="h-3.5 w-3.5" />
-                Hubungi Guide (Contoh)
-              </span>
-            </div>
+            <GuideWhatsAppPreview />
           </div>
         </div>
       </section>
 
       {/* Guide Packages */}
       <section className="mt-10">
-        <h2 className="text-xl font-bold text-[#0B3B60] mb-4">
+        <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#153B46] mb-4">
           Paket Wisata oleh {guide.name} ({guidePackages.length})
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {guidePackages.map((pkg) => (
-            <article
-              key={pkg.id}
-              className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden flex flex-col sm:flex-row"
-            >
-              <div className="sm:w-44 aspect-[4/3] sm:aspect-auto shrink-0 bg-slate-100">
-                <ImageWithFallback
-                  src={pkg.imageUrl}
-                  alt={pkg.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-5 flex-1 flex flex-col justify-between">
-                <div>
-                  <p className="text-xs font-medium text-[#0077C8]">
-                    {pkg.location} · {pkg.category}
-                  </p>
-                  <h3 className="text-base font-bold text-[#0B3B60] mt-1">{pkg.title}</h3>
-                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 tabular-nums">
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      {pkg.durationHours} jam
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Route className="w-3.5 h-3.5 text-slate-400" />
-                      {pkg.distanceKm} km
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5 text-slate-400" />
-                      Maks {pkg.maxParticipants} org
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-600 line-clamp-2">
-                    Titik kumpul: {pkg.meetingPoint}
-                  </p>
+          {guidePackages.map((pkg) => {
+            const displayTitle = formatPackageDisplayTitle(pkg);
+            return (
+              <article
+                key={pkg.id}
+                className="group bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl overflow-hidden flex flex-col sm:flex-row hover:border-[#2F7774]/45 transition-all"
+              >
+                <div className="sm:w-44 aspect-[4/3] sm:aspect-auto shrink-0 bg-[#EDE6D6] overflow-hidden">
+                  <ImageWithFallback
+                    src={resolvePackageImageUrl(pkg)}
+                    alt={`${displayTitle} di ${pkg.location}`}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                  />
                 </div>
-
-                <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+                <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
-                    <span className="text-base font-bold text-[#0B3B60] tabular-nums">
-                      {formatRupiah(pkg.price)}
-                    </span>
+                    <p className="text-xs font-medium text-[#2F7774]">
+                      {pkg.location} · {pkg.category}
+                    </p>
+                    <h3 className="text-base font-bold text-[#153B46] mt-1 leading-snug">
+                      {displayTitle}
+                    </h3>
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#526063] tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-[#2F7774]" />
+                        {formatDurationLabel(pkg.durationHours)}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Route className="w-3.5 h-3.5 text-[#2F7774]" />
+                        {pkg.distanceKm} km
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="w-3.5 h-3.5 text-[#2F7774]" />
+                        Maks {pkg.maxParticipants} org
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-[#526063] line-clamp-2">
+                      Titik kumpul: {pkg.meetingPoint}
+                    </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('package-detail', { packageId: pkg.id })}
-                    className="px-3.5 py-2 text-xs font-semibold text-white bg-[#0077C8] hover:bg-[#0062A6] rounded-lg cursor-pointer"
-                  >
-                    Lihat &amp; Pesan
-                  </button>
+
+                  <div className="mt-4 pt-3 border-t border-[#E2D9C8] flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-base font-bold text-[#153B46] tabular-nums">
+                        {formatRupiah(pkg.price)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('package-detail', { packageId: pkg.id })}
+                      className="px-4 py-2 text-xs font-semibold text-[#FCFBF8] bg-[#153B46] hover:bg-[#1E4F5D] active:scale-[0.99] rounded-xl cursor-pointer transition-all"
+                    >
+                      Lihat &amp; Pesan
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       </section>
 
       {/* Tourist Reviews */}
       <section className="mt-10">
-        <h2 className="text-xl font-bold text-[#0B3B60] mb-4">
-          Ulasan Nyata Wisatawan ({guideReviews.length})
+        <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#153B46] mb-4">
+          Ulasan Wisatawan ({guideReviews.length})
         </h2>
         {guideReviews.length === 0 ? (
-          <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 text-sm text-slate-600">
+          <div className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 text-sm text-[#526063]">
             Belum ada ulasan wisatawan untuk pemandu ini.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {guideReviews.map((rev) => (
-              <div
-                key={rev.id}
-                className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-2.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-bold text-[#0B3B60]">{rev.touristName}</p>
-                    <p className="text-xs text-slate-500">
-                      Paket: {rev.packageTitle} · {formatDateId(rev.createdAt.slice(0, 10))}
-                    </p>
+            {guideReviews.map((rev) => {
+              const matchedPkg = state.packages.find((p) => p.id === rev.packageId);
+              const pkgDisplayTitle = matchedPkg
+                ? formatPackageDisplayTitle(matchedPkg)
+                : rev.packageTitle;
+              return (
+                <div
+                  key={rev.id}
+                  className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-[#153B46]">{rev.touristName}</p>
+                      <p className="text-xs text-[#526063]">
+                        Paket: {pkgDisplayTitle} · {formatDateId(rev.createdAt.slice(0, 10))}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      {Array.from({ length: 5 }).map((_, idx) => (
+                        <Star
+                          key={idx}
+                          className={`w-4 h-4 ${
+                            idx < rev.rating
+                              ? 'fill-[#B99A62] text-[#B99A62]'
+                              : 'text-[#E2D9C8]'
+                          }`}
+                        />
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-0.5 text-amber-500 shrink-0">
-                    {Array.from({ length: 5 }).map((_, idx) => (
-                      <Star
-                        key={idx}
-                        className={`w-4 h-4 ${
-                          idx < rev.rating ? 'fill-amber-500 text-amber-500' : 'text-slate-200'
-                        }`}
-                      />
-                    ))}
-                  </div>
+                  <p className="text-sm text-[#202A2C] leading-relaxed">{rev.comment}</p>
                 </div>
-                <p className="text-sm text-slate-700 leading-relaxed">{rev.comment}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
