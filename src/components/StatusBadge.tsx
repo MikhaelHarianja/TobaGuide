@@ -17,53 +17,53 @@ export function StatusBadge({
 }) {
   const styles: Record<string, { bg: string; icon: React.ReactNode }> = {
     'Menunggu Konfirmasi Guide': {
-      bg: 'bg-amber-50 text-amber-800 border-amber-200',
+      bg: 'bg-[#FBF5E8] text-[#8A5612] border-[#EAD4A5]',
       icon: <Clock className="w-3.5 h-3.5 shrink-0" />,
     },
     'Menunggu Verifikasi': {
-      bg: 'bg-amber-50 text-amber-800 border-amber-200',
+      bg: 'bg-[#FBF5E8] text-[#8A5612] border-[#EAD4A5]',
       icon: <Clock className="w-3.5 h-3.5 shrink-0" />,
     },
     'Diterima · Siap Dibayar': {
-      bg: 'bg-[#EAF4FC] text-[#0077C8] border-[#BAE0FC]',
+      bg: 'bg-[#EDF5F4] text-[#1D5451] border-[#BFDCD9]',
       icon: <CreditCard className="w-3.5 h-3.5 shrink-0" />,
     },
     'Menunggu Verifikasi Admin': {
-      bg: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+      bg: 'bg-[#EEF2F7] text-[#1F4568] border-[#C5D4E5]',
       icon: <ShieldCheck className="w-3.5 h-3.5 shrink-0" />,
     },
     'Tiket Aktif · Lunas': {
-      bg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      bg: 'bg-[#EEF5F0] text-[#224D3A] border-[#C1D8C8]',
       icon: <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />,
     },
     Selesai: {
-      bg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      bg: 'bg-[#EEF5F0] text-[#224D3A] border-[#C1D8C8]',
       icon: <BadgeCheck className="w-3.5 h-3.5 shrink-0" />,
     },
     Terverifikasi: {
-      bg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      bg: 'bg-[#EEF5F0] text-[#224D3A] border-[#C1D8C8]',
       icon: <BadgeCheck className="w-3.5 h-3.5 shrink-0" />,
     },
     'Perlu Revisi': {
-      bg: 'bg-rose-50 text-rose-800 border-rose-200',
+      bg: 'bg-[#FDF4F3] text-[#8E2B24] border-[#EBC9C6]',
       icon: <AlertCircle className="w-3.5 h-3.5 shrink-0" />,
     },
     'Ditolak · Tidak Ditagih': {
-      bg: 'bg-rose-50 text-rose-800 border-rose-200',
+      bg: 'bg-[#FDF4F3] text-[#8E2B24] border-[#EBC9C6]',
       icon: <XCircle className="w-3.5 h-3.5 shrink-0" />,
     },
     Dibatalkan: {
-      bg: 'bg-rose-50 text-rose-800 border-rose-200',
+      bg: 'bg-[#FDF4F3] text-[#8E2B24] border-[#EBC9C6]',
       icon: <XCircle className="w-3.5 h-3.5 shrink-0" />,
     },
     Ditolak: {
-      bg: 'bg-rose-50 text-rose-800 border-rose-200',
+      bg: 'bg-[#FDF4F3] text-[#8E2B24] border-[#EBC9C6]',
       icon: <XCircle className="w-3.5 h-3.5 shrink-0" />,
     },
   };
 
   const current = styles[status] ?? {
-    bg: 'bg-slate-100 text-slate-700 border-slate-200',
+    bg: 'bg-[#F6F3EC] text-[#526063] border-[#E2D9C8]',
     icon: <Clock className="w-3.5 h-3.5 shrink-0" />,
   };
 

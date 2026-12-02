@@ -21,6 +21,11 @@ import {
 import { GuideAvatar } from './GuideAvatar';
 import { ImageWithFallback } from './ImageWithFallback';
 import { GuideWhatsAppPreview } from './GuideWhatsAppPreview';
+import {
+  CursorSpotlightCard,
+  EmptyStateCard,
+  ScrollReveal,
+} from './MotionPrimitives';
 
 export function GuideProfilePage() {
   const { state, selectedGuideId, navigate } = useApp();
@@ -30,17 +35,13 @@ export function GuideProfilePage() {
 
   if (!guide) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center">
-        <p className="font-editorial text-lg font-semibold text-[#153B46]">
-          Profil pemandu tidak ditemukan.
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate('guides')}
-          className="mt-4 px-5 py-2.5 text-sm font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] rounded-xl cursor-pointer"
-        >
-          Kembali ke Cari Guide
-        </button>
+      <div className="max-w-4xl mx-auto px-4 py-16">
+        <EmptyStateCard
+          title="Profil pemandu tidak ditemukan."
+          description="Kembali ke direktori pemandu lokal Danau Toba untuk memilih mitra lain."
+          actionLabel="Kembali ke Cari Guide"
+          onAction={() => navigate('guides')}
+        />
       </div>
     );
   }
@@ -61,7 +62,11 @@ export function GuideProfilePage() {
       </button>
 
       {/* Profile Header Card */}
-      <section className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 sm:p-8">
+      <CursorSpotlightCard
+        as="section"
+        lift={false}
+        className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 sm:p-8"
+      >
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div className="flex items-start gap-5">
             <GuideAvatar name={guide.name} verified={isVerified} size="lg" />
@@ -137,7 +142,7 @@ export function GuideProfilePage() {
           </div>
 
           <div className="space-y-4">
-            {/* Availability details are private; visitors only see a neutral notice. */}
+            {/* Private guide availability is not exposed on public profiles. */}
             <div className="bg-[#F6F3EC] border border-[#E2D9C8] rounded-xl p-4">
               <div className="flex items-center gap-2 mb-2.5">
                 <CalendarX className="w-4 h-4 text-[#2F7774]" />
@@ -152,124 +157,138 @@ export function GuideProfilePage() {
             <GuideWhatsAppPreview />
           </div>
         </div>
-      </section>
+      </CursorSpotlightCard>
 
       {/* Guide Packages */}
-      <section className="mt-10">
-        <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#153B46] mb-4">
-          Paket Wisata oleh {guide.name} ({guidePackages.length})
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {guidePackages.map((pkg) => {
-            const displayTitle = formatPackageDisplayTitle(pkg);
-            return (
-              <article
-                key={pkg.id}
-                className="group bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl overflow-hidden flex flex-col sm:flex-row hover:border-[#2F7774]/45 transition-all"
-              >
-                <div className="sm:w-44 aspect-[4/3] sm:aspect-auto shrink-0 bg-[#EDE6D6] overflow-hidden">
-                  <ImageWithFallback
-                    src={resolvePackageImageUrl(pkg)}
-                    alt={`${displayTitle} di ${pkg.location}`}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-                  />
-                </div>
-                <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-[#2F7774]">
-                      {pkg.location} · {pkg.category}
-                    </p>
-                    <h3 className="text-base font-bold text-[#153B46] mt-1 leading-snug">
-                      {displayTitle}
-                    </h3>
-                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#526063] tabular-nums">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#2F7774]" />
-                        {formatDurationLabel(pkg.durationHours)}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Route className="w-3.5 h-3.5 text-[#2F7774]" />
-                        {pkg.distanceKm} km
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-[#2F7774]" />
-                        Maks {pkg.maxParticipants} org
-                      </span>
+      <ScrollReveal>
+        <section className="mt-10">
+          <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#153B46] mb-4">
+            Paket Wisata oleh {guide.name} ({guidePackages.length})
+          </h2>
+          {guidePackages.length === 0 ? (
+            <EmptyStateCard
+              title="Belum ada paket wisata aktif."
+              description="Pemandu ini belum mempublikasikan paket perjalanan ke katalog."
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {guidePackages.map((pkg) => {
+                const displayTitle = formatPackageDisplayTitle(pkg);
+                return (
+                  <CursorSpotlightCard
+                    key={pkg.id}
+                    as="article"
+                    className="group bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl flex flex-col sm:flex-row hover:border-[#2F7774]/45"
+                  >
+                    <div className="sm:w-44 aspect-[4/3] sm:aspect-auto shrink-0 bg-[#EDE6D6] overflow-hidden">
+                      <ImageWithFallback
+                        src={resolvePackageImageUrl(pkg)}
+                        alt={`${displayTitle} di ${pkg.location}`}
+                        className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+                      />
                     </div>
-                    <p className="mt-2 text-xs text-[#526063] line-clamp-2">
-                      Titik kumpul: {pkg.meetingPoint}
-                    </p>
-                  </div>
+                    <div className="p-5 flex-1 flex flex-col justify-between">
+                      <div>
+                        <p className="text-xs font-medium text-[#2F7774]">
+                          {pkg.location} · {pkg.category}
+                        </p>
+                        <h3 className="text-base font-bold text-[#153B46] mt-1 leading-snug">
+                          {displayTitle}
+                        </h3>
+                        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#526063] tabular-nums">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5 text-[#2F7774]" />
+                            {formatDurationLabel(pkg.durationHours)}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Route className="w-3.5 h-3.5 text-[#2F7774]" />
+                            {pkg.distanceKm} km
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="w-3.5 h-3.5 text-[#2F7774]" />
+                            Maks {pkg.maxParticipants} org
+                          </span>
+                        </div>
+                        <p className="mt-2 text-xs text-[#526063] line-clamp-2">
+                          Titik kumpul: {pkg.meetingPoint}
+                        </p>
+                      </div>
 
-                  <div className="mt-4 pt-3 border-t border-[#E2D9C8] flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-base font-bold text-[#153B46] tabular-nums">
-                        {formatRupiah(pkg.price)}
-                      </span>
+                      <div className="mt-4 pt-3 border-t border-[#E2D9C8] flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-base font-bold text-[#153B46] tabular-nums">
+                            {formatRupiah(pkg.price)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate('package-detail', { packageId: pkg.id })}
+                          className="px-4 py-2 text-xs font-semibold text-[#FCFBF8] bg-[#153B46] hover:bg-[#1E4F5D] active:scale-[0.98] rounded-xl cursor-pointer transition-all"
+                        >
+                          Lihat &amp; Pesan
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => navigate('package-detail', { packageId: pkg.id })}
-                      className="px-4 py-2 text-xs font-semibold text-[#FCFBF8] bg-[#153B46] hover:bg-[#1E4F5D] active:scale-[0.99] rounded-xl cursor-pointer transition-all"
-                    >
-                      Lihat &amp; Pesan
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+                  </CursorSpotlightCard>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </ScrollReveal>
 
       {/* Tourist Reviews */}
-      <section className="mt-10">
-        <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#153B46] mb-4">
-          Ulasan Wisatawan ({guideReviews.length})
-        </h2>
-        {guideReviews.length === 0 ? (
-          <div className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 text-sm text-[#526063]">
-            Belum ada ulasan wisatawan untuk pemandu ini.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {guideReviews.map((rev) => {
-              const matchedPkg = state.packages.find((p) => p.id === rev.packageId);
-              const pkgDisplayTitle = matchedPkg
-                ? formatPackageDisplayTitle(matchedPkg)
-                : rev.packageTitle;
-              return (
-                <div
-                  key={rev.id}
-                  className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5 space-y-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-bold text-[#153B46]">{rev.touristName}</p>
-                      <p className="text-xs text-[#526063]">
-                        Paket: {pkgDisplayTitle} · {formatDateId(rev.createdAt.slice(0, 10))}
-                      </p>
+      <ScrollReveal delayMs={80}>
+        <section className="mt-10">
+          <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#153B46] mb-4">
+            Ulasan Wisatawan ({guideReviews.length})
+          </h2>
+          {guideReviews.length === 0 ? (
+            <EmptyStateCard
+              title="Belum ada ulasan wisatawan."
+              description="Ulasan akan muncul setelah wisatawan menyelesaikan perjalanan bersama pemandu ini."
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {guideReviews.map((rev) => {
+                const matchedPkg = state.packages.find((p) => p.id === rev.packageId);
+                const pkgDisplayTitle = matchedPkg
+                  ? formatPackageDisplayTitle(matchedPkg)
+                  : rev.packageTitle;
+                return (
+                  <CursorSpotlightCard
+                    key={rev.id}
+                    lift={false}
+                    className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-[#153B46]">{rev.touristName}</p>
+                        <p className="text-xs text-[#526063]">
+                          Paket: {pkgDisplayTitle} · {formatDateId(rev.createdAt.slice(0, 10))}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        {Array.from({ length: 5 }).map((_, idx) => (
+                          <Star
+                            key={idx}
+                            className={`w-4 h-4 ${
+                              idx < rev.rating
+                                ? 'fill-[#B99A62] text-[#B99A62]'
+                                : 'text-[#E2D9C8]'
+                            }`}
+                          />
+                        ))}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-0.5 shrink-0">
-                      {Array.from({ length: 5 }).map((_, idx) => (
-                        <Star
-                          key={idx}
-                          className={`w-4 h-4 ${
-                            idx < rev.rating
-                              ? 'fill-[#B99A62] text-[#B99A62]'
-                              : 'text-[#E2D9C8]'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-sm text-[#202A2C] leading-relaxed">{rev.comment}</p>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                    <p className="text-sm text-[#202A2C] leading-relaxed">{rev.comment}</p>
+                  </CursorSpotlightCard>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </ScrollReveal>
     </div>
   );
 }
