@@ -40,11 +40,11 @@ export function QrCodeSvg({ value, size = 132 }: { value: string; size?: number 
       width={size}
       height={size}
       viewBox={`0 0 ${gridSize + 2} ${gridSize + 2}`}
-      className="bg-white p-2 rounded-lg border border-slate-200"
+      className="bg-[#FCFBF8] p-2 rounded-xl border border-[#D8CEB8] shadow-xs"
       role="img"
       aria-label={`QR Code Tiket ${value}`}
     >
-      <rect width={gridSize + 2} height={gridSize + 2} fill="#FFFFFF" />
+      <rect width={gridSize + 2} height={gridSize + 2} fill="#FCFBF8" />
       {cells.map((row, r) =>
         row.map((on, c) =>
           on ? (
@@ -54,7 +54,7 @@ export function QrCodeSvg({ value, size = 132 }: { value: string; size?: number 
               y={r + 1}
               width={1}
               height={1}
-              fill="#0B3B60"
+              fill="#153B46"
             />
           ) : null
         )

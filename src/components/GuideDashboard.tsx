@@ -1,28 +1,52 @@
 import React, { useEffect, useState } from 'react';
 import {
   Calendar,
+  CalendarOff,
+  Check,
   CheckCircle2,
   ClipboardList,
   Clock,
   Edit3,
+  ExternalLink,
+  MapPin,
   Package,
   Plus,
   Star,
   Trash2,
   User,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   HERO_IMAGE,
   IMG_BALIGE_HERITAGE,
   IMG_EFRATA_WATERFALL,
+  IMG_PARAPAT_LAKE,
   IMG_SAMOSIR_CULTURE,
+  IMG_SAMOSIR_SIDIHONI,
   IMG_TELE_SIPINSUR,
+  IMG_TUKTUK_SUNSET,
+  IMG_ULOS_KULINER,
 } from '../data/seedData';
 import type { GuideLanguage, GuideSpecialty, TobaLocation, TourPackage } from '../types';
 import { formatDateId, formatRupiah, getTodayIso } from '../utils/bookingLogic';
+import {
+  formatDurationLabel,
+  formatPackageDisplayTitle,
+  resolvePackageImageUrl,
+} from '../utils/packageDisplay';
 import { validatePackageForm, validateWhatsApp } from '../utils/validation';
+import { GuideAvatar } from './GuideAvatar';
+import { ImageWithFallback } from './ImageWithFallback';
+import {
+  CursorSpotlightCard,
+  EditorialModal,
+  EmptyStateCard,
+  GorgaDivider,
+  PageTransitionShell,
+  ScrollReveal,
+} from './MotionPrimitives';
 import { StatusBadge } from './StatusBadge';
 
 const LOCATIONS: TobaLocation[] = [
@@ -42,15 +66,21 @@ const CATEGORIES: GuideSpecialty[] = [
 ];
 const LANGUAGES: GuideLanguage[] = ['Indonesia', 'Inggris', 'Batak'];
 const IMAGE_PRESETS = [
-  { label: 'Rumah Bolon & Budaya Samosir', url: IMG_SAMOSIR_CULTURE },
-  { label: 'Panorama Danau Toba', url: HERO_IMAGE },
-  { label: 'Dataran Tinggi Tele & Sipinsur', url: IMG_TELE_SIPINSUR },
-  { label: 'Air Terjun Efrata & Alam', url: IMG_EFRATA_WATERFALL },
-  { label: 'Tenun Ulos & Balige', url: IMG_BALIGE_HERITAGE },
+  { label: 'Desa Tomok & Huta Siallagan (Samosir)', url: IMG_SAMOSIR_CULTURE },
+  { label: 'Senja Semenanjung Tuktuk', url: IMG_TUKTUK_SUNSET },
+  { label: 'Danau Sidihoni & Pulau Samosir', url: IMG_SAMOSIR_SIDIHONI },
+  { label: 'Tepian Danau Parapat', url: IMG_PARAPAT_LAKE },
+  { label: 'Museum TB Silalahi & Balige', url: IMG_BALIGE_HERITAGE },
+  { label: 'Tenun Ulos & Budaya Batak', url: IMG_ULOS_KULINER },
+  { label: 'Pagi Hutan Pinus Menara Tele', url: IMG_TELE_SIPINSUR },
+  { label: 'Bukit Holbung & Efrata', url: IMG_EFRATA_WATERFALL },
+  { label: 'Panorama Luas Kaldera Toba', url: HERO_IMAGE },
 ];
 
+type GuideBookingFilter = 'Semua' | 'Menunggu Konfirmasi' | 'Tiket Aktif' | 'Selesai';
+
 function getMonthGrid(year: number, monthIndex: number) {
-  const firstDay = new Date(year, monthIndex, 1).getDay(); // 0=Sun
+  const firstDay = new Date(year, monthIndex, 1).getDay();
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const cells: (string | null)[] = [];
   for (let i = 0; i < firstDay; i++) cells.push(null);
@@ -77,6 +107,8 @@ export function GuideDashboard() {
   } = useApp();
 
   const [tab, setTab] = useState<'bookings' | 'packages' | 'schedule' | 'profile'>('bookings');
+  const [bookingFilter, setBookingFilter] = useState<GuideBookingFilter>('Semua');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Reject Booking Modal
   const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
@@ -103,10 +135,13 @@ export function GuideDashboard() {
   // Delete Package Modal
   const [deleteTargetPkg, setDeleteTargetPkg] = useState<TourPackage | null>(null);
 
-  // Calendar month navigation
-  const [calMonth, setCalMonth] = useState<{ year: number; month: number }>({
-    year: 2026,
-    month: 10, // November 2026 (0-indexed)
+  // Calendar month navigation (always defaults to current month)
+  const [calMonth, setCalMonth] = useState<{ year: number; month: number }>(() => {
+    const now = new Date();
+    return {
+      year: now.getFullYear(),
+      month: now.getMonth(),
+    };
   });
 
   const guide = state.guides.find((g) => g.id === currentUser?.guideId);
@@ -134,17 +169,14 @@ export function GuideDashboard() {
 
   if (!currentUser || currentUser.role !== 'guide' || !guide) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <p className="text-base font-semibold text-[#0B3B60]">
-          Silakan masuk menggunakan akun Pemandu (Guide) untuk mengakses dashboard ini.
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate('auth', { authTab: 'login' })}
-          className="mt-4 px-4 py-2 text-sm font-semibold text-white bg-[#0077C8] rounded-lg cursor-pointer"
-        >
-          Masuk Akun
-        </button>
+      <div className="max-w-4xl mx-auto px-4 py-16">
+        <EmptyStateCard
+          title="Silakan masuk menggunakan akun Pemandu (Guide) untuk mengakses dashboard ini."
+          description="Kelola permintaan pemesanan, kalender ketersediaan, paket wisata, dan profil publik pemandu Anda."
+          icon={<User className="w-5 h-5" />}
+          actionLabel="Masuk Akun"
+          onAction={() => navigate('auth', { authTab: 'login' })}
+        />
       </div>
     );
   }
@@ -155,9 +187,21 @@ export function GuideDashboard() {
 
   const incomingBookings = guideBookings.filter((b) => b.status === 'Menunggu Konfirmasi Guide');
   const activeBookings = guideBookings.filter((b) => b.status === 'Tiket Aktif · Lunas');
+  const completedBookings = guideBookings.filter((b) => b.status === 'Selesai');
   const totalRevenue = guideBookings
     .filter((b) => b.status === 'Tiket Aktif · Lunas' || b.status === 'Selesai')
     .reduce((sum, b) => sum + b.packagePrice, 0);
+
+  const filteredGuideBookings = guideBookings.filter((b) => {
+    if (bookingFilter === 'Semua') return true;
+    if (bookingFilter === 'Menunggu Konfirmasi') {
+      return b.status === 'Menunggu Konfirmasi Guide';
+    }
+    if (bookingFilter === 'Tiket Aktif') return b.status === 'Tiket Aktif · Lunas';
+    return b.status === 'Selesai';
+  });
+
+  const sortedBlockedDates = [...guide.unavailableDates].sort();
 
   const openAddPackage = () => {
     setEditingPkgId(null);
@@ -190,13 +234,14 @@ export function GuideDashboard() {
     setPkgMeetingDetail(pkg.meetingPointDetail);
     setPkgStartTime(pkg.startTime);
     setPkgDesc(pkg.shortDescription);
-    setPkgImageUrl(pkg.imageUrl);
+    setPkgImageUrl(resolvePackageImageUrl(pkg));
     setPkgErrors({});
     setPkgModalOpen(true);
   };
 
   const handleSavePackage = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const errs = validatePackageForm({
       title: pkgTitle,
       location: pkgLocation,
@@ -214,56 +259,67 @@ export function GuideDashboard() {
     if (Object.keys(errs).length > 0) return;
 
     const existing = editingPkgId ? guidePackages.find((p) => p.id === editingPkgId) : undefined;
-    const saveResult = await upsertPackage(
-      guide.id,
-      {
-        title: pkgTitle.trim(),
-        location: pkgLocation,
-        category: pkgCategory,
-        price: Number(pkgPrice),
-        durationHours: Number(pkgDuration),
-        distanceKm: Number(pkgDistance),
-        maxParticipants: Number(pkgMaxPart),
-        meetingPoint: pkgMeetingPoint.trim(),
-        meetingPointDetail: pkgMeetingDetail.trim(),
-        startTime: pkgStartTime.trim(),
-        shortDescription: pkgDesc.trim(),
-        itinerary: existing?.itinerary ?? [
-          `${pkgStartTime} — Kumpul di ${pkgMeetingPoint.trim()}`,
-          'Eksplorasi destinasi utama bersama pemandu lokal',
-          'Tur selesai & rekomendasi kuliner setempat',
-        ],
-        includes: existing?.includes ?? [
-          `Pemandu lokal terverifikasi (${pkgDuration} jam)`,
-          'Pendampingan narasi & dokumentasi foto',
-        ],
-        excludes: existing?.excludes ?? [
-          'Tiket masuk destinasi wisata',
-          'Transportasi pribadi & makan siang',
-        ],
-        imageUrl: pkgImageUrl,
-        isFeatured: existing?.isFeatured ?? false,
-      },
-      editingPkgId ?? undefined
-    );
-    if (saveResult.ok) setPkgModalOpen(false);
+    setIsSubmitting(true);
+    try {
+      const saveResult = await upsertPackage(
+        guide.id,
+        {
+          title: pkgTitle.trim(),
+          location: pkgLocation,
+          category: pkgCategory,
+          price: Number(pkgPrice),
+          durationHours: Number(pkgDuration),
+          distanceKm: Number(pkgDistance),
+          maxParticipants: Number(pkgMaxPart),
+          meetingPoint: pkgMeetingPoint.trim(),
+          meetingPointDetail: pkgMeetingDetail.trim(),
+          startTime: pkgStartTime.trim(),
+          shortDescription: pkgDesc.trim(),
+          itinerary: existing?.itinerary ?? [
+            `${pkgStartTime} — Kumpul di ${pkgMeetingPoint.trim()}`,
+            'Eksplorasi destinasi utama bersama pemandu lokal',
+            'Tur selesai & rekomendasi kuliner setempat',
+          ],
+          includes: existing?.includes ?? [
+            `Pemandu lokal terverifikasi (${pkgDuration} jam)`,
+            'Pendampingan narasi & dokumentasi foto',
+          ],
+          excludes: existing?.excludes ?? [
+            'Tiket masuk destinasi wisata',
+            'Transportasi pribadi & makan siang',
+          ],
+          imageUrl: pkgImageUrl,
+          isFeatured: existing?.isFeatured ?? false,
+        },
+        editingPkgId ?? undefined
+      );
+      if (saveResult.ok) setPkgModalOpen(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleRejectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rejectTargetId) return;
-    const res = await rejectBooking(rejectTargetId, rejectReason);
-    if (!res.ok && res.error) {
-      setRejectErr(res.error);
-      return;
+    if (!rejectTargetId || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const res = await rejectBooking(rejectTargetId, rejectReason);
+      if (!res.ok && res.error) {
+        setRejectErr(res.error);
+        return;
+      }
+      setRejectTargetId(null);
+      setRejectReason('');
+      setRejectErr('');
+    } finally {
+      setIsSubmitting(false);
     }
-    setRejectTargetId(null);
-    setRejectReason('');
-    setRejectErr('');
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const errs: Record<string, string> = {};
     if (!pName.trim() || pName.trim().length < 3) errs.name = 'Nama lengkap minimal 3 karakter.';
     const phoneErr = validateWhatsApp(pPhone);
@@ -275,15 +331,20 @@ export function GuideDashboard() {
     setPErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
-    await saveGuideProfile(guide.id, {
-      name: pName.trim(),
-      phone: pPhone.trim(),
-      areaLabel: pArea.trim(),
-      bio: pBio.trim(),
-      certification: pCert.trim(),
-      specialties: pSpecs,
-      languages: pLangs,
-    });
+    setIsSubmitting(true);
+    try {
+      await saveGuideProfile(guide.id, {
+        name: pName.trim(),
+        phone: pPhone.trim(),
+        areaLabel: pArea.trim(),
+        bio: pBio.trim(),
+        certification: pCert.trim(),
+        specialties: pSpecs,
+        languages: pLangs,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const monthNames = [
@@ -303,777 +364,1054 @@ export function GuideDashboard() {
   const calCells = getMonthGrid(calMonth.year, calMonth.month);
   const todayIso = getTodayIso();
 
+  const navItems: {
+    key: 'bookings' | 'packages' | 'schedule' | 'profile';
+    label: string;
+    count?: number;
+    icon: typeof ClipboardList;
+  }[] = [
+    { key: 'bookings', label: 'Pesanan & Riwayat', count: guideBookings.length, icon: ClipboardList },
+    { key: 'packages', label: 'Paket Wisata', count: guidePackages.length, icon: Package },
+    { key: 'schedule', label: 'Jadwal Guide', icon: Calendar },
+    { key: 'profile', label: 'Profil & Ulasan', count: guideReviews.length, icon: User },
+  ];
+
+  const bookingFilters: { key: GuideBookingFilter; label: string; count: number }[] = [
+    { key: 'Semua', label: 'Semua', count: guideBookings.length },
+    {
+      key: 'Menunggu Konfirmasi',
+      label: 'Menunggu Konfirmasi',
+      count: incomingBookings.length,
+    },
+    { key: 'Tiket Aktif', label: 'Tiket Aktif', count: activeBookings.length },
+    { key: 'Selesai', label: 'Selesai', count: completedBookings.length },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Header & Verification Status */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <p className="text-xs font-semibold text-[#0077C8]">Dashboard Pemandu Wisata</p>
-          <div className="flex flex-wrap items-center gap-3 mt-1">
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#0B3B60]">{guide.name}</h1>
-            <StatusBadge status={guide.verificationStatus} />
-          </div>
-          <p className="text-sm text-slate-600 mt-1">{guide.areaLabel}</p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => navigate('guide-profile', { guideId: guide.id })}
-          className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#0B3B60] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          Lihat Profil Publik Saya
-        </button>
-      </div>
-
-      {guide.verificationStatus === 'Menunggu Verifikasi' && (
-        <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
-          Akun pemandu Anda sedang berstatus <span className="font-bold">Menunggu Verifikasi Admin</span>.
-          Paket wisata Anda akan tampil di katalog publik setelah Admin menyetujui pendaftaran Anda.
-        </div>
-      )}
-
-      {guide.verificationStatus === 'Ditolak' && (
-        <div className="mb-6 bg-rose-50 border border-rose-200 rounded-xl p-4 text-sm text-rose-900">
-          Pengajuan verifikasi pemandu ditolak oleh Admin. Alasan:{' '}
-          <span className="font-semibold">{guide.rejectionReason}</span>
-        </div>
-      )}
-
-      {/* KPI Summary Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Pesanan Masuk</span>
-            <Clock className="w-4 h-4 text-amber-600" />
-          </div>
-          <p className="text-2xl font-bold text-[#0B3B60] tabular-nums mt-2">
-            {incomingBookings.length}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">Menunggu konfirmasi Anda</p>
-        </div>
-
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Perjalanan Aktif</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          </div>
-          <p className="text-2xl font-bold text-[#0B3B60] tabular-nums mt-2">
-            {activeBookings.length}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">Tiket aktif siap jalan</p>
-        </div>
-
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Total Pendapatan Paket</span>
-            <Wallet className="w-4 h-4 text-[#0077C8]" />
-          </div>
-          <p className="text-2xl font-bold text-[#0B3B60] tabular-nums mt-2">
-            {formatRupiah(totalRevenue)}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">Dari pesanan lunas &amp; selesai</p>
-        </div>
-
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Rating Rata-rata</span>
-            <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-          </div>
-          <p className="text-2xl font-bold text-[#0B3B60] tabular-nums mt-2">
-            {guide.rating.toFixed(1)}
-          </p>
-          <p className="text-xs text-slate-500 mt-1 tabular-nums">
-            Dari {guide.reviewCount} ulasan wisatawan
-          </p>
-        </div>
-      </div>
-
-      {/* Navigation Sub-Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3 mb-6">
-        {[
-          {
-            key: 'bookings',
-            label: `Log Pemesanan & Riwayat (${guideBookings.length})`,
-            icon: ClipboardList,
-          },
-          {
-            key: 'packages',
-            label: `Kelola Paket Wisata (${guidePackages.length})`,
-            icon: Package,
-          },
-          { key: 'schedule', label: 'Jadwal Guide', icon: Calendar },
-          { key: 'profile', label: `Profil & Ulasan (${guideReviews.length})`, icon: User },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setTab(item.key as typeof tab)}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg whitespace-nowrap cursor-pointer ${
-                tab === item.key
-                  ? 'bg-[#0B3B60] text-white'
-                  : 'bg-white text-[#0B3B60] border border-[#E2E8F0] hover:bg-[#F8FAFC]'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* TAB 1: LOG PEMESANAN & RIWAYAT */}
-      {tab === 'bookings' && (
-        <div className="space-y-4">
-          {guideBookings.length === 0 ? (
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-8 text-center text-sm text-slate-600">
-              Belum ada permintaan pemesanan masuk untuk paket wisata Anda.
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        {/* Left Sticky Guide Workspace Rail */}
+        <aside className="lg:col-span-3 space-y-5 lg:sticky lg:top-24">
+          <CursorSpotlightCard
+            lift={false}
+            className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5 space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <GuideAvatar
+                name={guide.name}
+                verified={guide.verificationStatus === 'Terverifikasi'}
+                size="md"
+              />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#2F7774]">
+                  Pemandu Lokal
+                </p>
+                <h1 className="font-editorial text-lg font-semibold text-[#153B46] leading-snug mt-0.5">
+                  {guide.name}
+                </h1>
+                <p className="text-xs text-[#526063] mt-0.5 truncate">{guide.areaLabel}</p>
+              </div>
             </div>
-          ) : (
-            guideBookings.map((b) => (
-              <article
-                key={b.id}
-                className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-4"
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <StatusBadge status={guide.verificationStatus} />
+              <span className="text-xs font-semibold text-[#153B46] tabular-nums">
+                ★ {guide.rating.toFixed(1)} ({guide.reviewCount})
+              </span>
+            </div>
+
+            <nav
+              className="grid grid-cols-2 lg:grid-cols-1 gap-1.5 pt-3 border-t border-[#E2D9C8]"
+              aria-label="Menu Dashboard Pemandu"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setTab(item.key)}
+                    className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-all whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[#153B46] text-[#FCFBF8] shadow-xs'
+                        : 'text-[#153B46] hover:bg-[#F6F3EC]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {typeof item.count === 'number' && (
+                      <span
+                        className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-md ${
+                          active ? 'bg-[#FCFBF8]/15 text-[#FCFBF8]' : 'bg-[#F6F3EC] text-[#526063]'
+                        }`}
+                      >
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="pt-3 border-t border-[#E2D9C8] flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={openAddPackage}
+                className="w-full py-2.5 px-4 text-xs sm:text-sm font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] active:scale-[0.99] rounded-xl cursor-pointer transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-sm font-bold text-[#0B3B60] tabular-nums">
-                      {b.code}
-                    </span>
-                    <StatusBadge status={b.status} />
-                  </div>
-                  <p className="text-base font-bold text-[#0B3B60] tabular-nums">
-                    {formatRupiah(b.packagePrice)}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-[#E2E8F0] text-sm">
-                  <div>
-                    <p className="font-bold text-[#0B3B60]">{b.packageTitle}</p>
-                    <p className="text-xs text-slate-600 mt-1">
-                      Wisatawan: <span className="font-semibold">{b.touristName}</span> (
-                      {b.touristPhone})
-                    </p>
-                  </div>
-                  <div className="text-xs text-slate-600 space-y-1">
-                    <p>
-                      Tanggal: <span className="font-semibold">{formatDateId(b.travelDate)}</span>
-                    </p>
-                    <p>
-                      Jam Mulai: <span className="font-semibold">{b.startTime}</span>
-                    </p>
-                  </div>
-                  <div className="text-xs text-slate-600 space-y-1">
-                    <p className="tabular-nums">Jumlah Peserta: {b.participants} orang</p>
-                    {b.notes && <p className="italic text-slate-500">Catatan: "{b.notes}"</p>}
-                  </div>
-                </div>
-
-                {b.status === 'Menunggu Konfirmasi Guide' && (
-                  <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => acceptBooking(b.id)}
-                      className="px-4 py-2 text-xs font-semibold text-white bg-[#0077C8] hover:bg-[#0062A6] rounded-lg cursor-pointer"
-                    >
-                      Terima Pesanan
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRejectTargetId(b.id);
-                        setRejectReason('');
-                        setRejectErr('');
-                      }}
-                      className="px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer"
-                    >
-                      Tolak Pesanan
-                    </button>
-                  </div>
-                )}
-
-                {b.status === 'Tiket Aktif · Lunas' && (
-                  <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-emerald-700">
-                      Pembayaran sudah lunas diverifikasi Admin. Siap berangkat!
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => completeTrip(b.id)}
-                      className="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
-                    >
-                      Tandai Perjalanan Selesai
-                    </button>
-                  </div>
-                )}
-              </article>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* TAB 2: KELOLA PAKET WISATA */}
-      {tab === 'packages' && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-[#0B3B60]">Daftar Paket Wisata Anda</h2>
-              <p className="text-xs text-slate-600">
-                Tambah, ubah harga, durasi, atau titik kumpul paket wisata Anda.
-              </p>
+                <Plus className="w-4 h-4" />
+                <span>Tambah Paket Baru</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('guide-profile', { guideId: guide.id })}
+                className="w-full py-2 px-4 text-xs font-semibold text-[#153B46] bg-[#F6F3EC] hover:bg-[#E7DDCC]/80 border border-[#D8CEB8] rounded-xl cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Lihat Profil Publik Saya</span>
+              </button>
             </div>
+          </CursorSpotlightCard>
+
+          {/* Schedule Summary Card */}
+          <CursorSpotlightCard
+            lift={false}
+            className="bg-[#EDF5F4] border border-[#BFDCD9] rounded-2xl p-5 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1D5451]">
+                <CalendarOff className="w-3.5 h-3.5" />
+                <span>Status Jadwal</span>
+              </span>
+              <span className="text-xs font-bold text-[#1D5451] tabular-nums">
+                {sortedBlockedDates.length} Blokir
+              </span>
+            </div>
+            <p className="text-xs text-[#202A2C] leading-relaxed">
+              {sortedBlockedDates.length === 0
+                ? 'Semua tanggal ke depan saat ini terbuka untuk pemesanan wisatawan.'
+                : `Ada ${sortedBlockedDates.length} tanggal yang Anda blokir di kalender ketersediaan.`}
+            </p>
             <button
               type="button"
-              onClick={openAddPackage}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#0077C8] hover:bg-[#0062A6] rounded-lg cursor-pointer"
+              onClick={() => setTab('schedule')}
+              className="text-xs font-semibold text-[#1D5451] hover:underline cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>Tambah Paket Baru</span>
+              Atur Kalender Ketersediaan →
             </button>
+          </CursorSpotlightCard>
+        </aside>
+
+        {/* Main Workspace Content */}
+        <div className="lg:col-span-9 space-y-6">
+          {guide.verificationStatus === 'Menunggu Verifikasi' && (
+            <div className="bg-[#FDF6EA] border border-[#EAD4AD] rounded-2xl p-4 text-sm text-[#8A5612]">
+              Akun pemandu Anda sedang berstatus{' '}
+              <span className="font-bold">Menunggu Verifikasi Admin</span>. Paket wisata Anda akan
+              tampil di katalog publik setelah Admin menyetujui pendaftaran Anda.
+            </div>
+          )}
+
+          {guide.verificationStatus === 'Ditolak' && (
+            <div className="bg-[#FBF0EF] border border-[#E8C2BF] rounded-2xl p-4 text-sm text-[#8E2B24]">
+              Pengajuan verifikasi pemandu ditolak oleh Admin. Alasan:{' '}
+              <span className="font-semibold">{guide.rejectionReason}</span>
+            </div>
+          )}
+
+          {/* KPI Summary Grid */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            <CursorSpotlightCard className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5">
+              <div className="flex items-center justify-between text-xs font-medium text-[#526063]">
+                <span>Pesanan Masuk</span>
+                <Clock className="w-4 h-4 text-[#8A5612]" />
+              </div>
+              <p className="font-editorial text-3xl font-semibold text-[#153B46] tabular-nums mt-2">
+                {incomingBookings.length}
+              </p>
+              <p className="text-xs text-[#526063] mt-1">Menunggu konfirmasi</p>
+            </CursorSpotlightCard>
+
+            <CursorSpotlightCard className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5">
+              <div className="flex items-center justify-between text-xs font-medium text-[#526063]">
+                <span>Perjalanan Aktif</span>
+                <CheckCircle2 className="w-4 h-4 text-[#315B48]" />
+              </div>
+              <p className="font-editorial text-3xl font-semibold text-[#153B46] tabular-nums mt-2">
+                {activeBookings.length}
+              </p>
+              <p className="text-xs text-[#526063] mt-1">Tiket lunas siap jalan</p>
+            </CursorSpotlightCard>
+
+            <CursorSpotlightCard className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5">
+              <div className="flex items-center justify-between text-xs font-medium text-[#526063]">
+                <span>Pendapatan Paket</span>
+                <Wallet className="w-4 h-4 text-[#2F7774]" />
+              </div>
+              <p className="font-editorial text-2xl sm:text-3xl font-semibold text-[#153B46] tabular-nums mt-2">
+                {formatRupiah(totalRevenue)}
+              </p>
+              <p className="text-xs text-[#526063] mt-1">Dari tiket lunas &amp; selesai</p>
+            </CursorSpotlightCard>
+
+            <CursorSpotlightCard className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5">
+              <div className="flex items-center justify-between text-xs font-medium text-[#526063]">
+                <span>Rating Rata-rata</span>
+                <Star className="w-4 h-4 text-[#B99A62] fill-[#B99A62]" />
+              </div>
+              <p className="font-editorial text-3xl font-semibold text-[#153B46] tabular-nums mt-2">
+                {guide.rating.toFixed(1)}
+              </p>
+              <p className="text-xs text-[#526063] mt-1 tabular-nums">
+                {guide.reviewCount} ulasan wisatawan
+              </p>
+            </CursorSpotlightCard>
           </div>
 
-          {guidePackages.length === 0 ? (
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-8 text-center text-sm text-slate-600">
-              Anda belum memiliki paket wisata. Klik "Tambah Paket Baru" untuk mulai menawarkan
-              pengalaman Danau Toba.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {guidePackages.map((pkg) => (
-                <div
-                  key={pkg.id}
-                  className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex flex-col justify-between gap-4"
-                >
+          <PageTransitionShell transitionKey={tab}>
+            {/* TAB 1: LOG PEMESANAN & RIWAYAT */}
+            {tab === 'bookings' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold text-[#0077C8]">
-                          {pkg.location} · {pkg.category}
-                        </p>
-                        <h3 className="text-base font-bold text-[#0B3B60] mt-0.5">{pkg.title}</h3>
-                      </div>
-                      <span className="text-base font-bold text-[#0B3B60] tabular-nums shrink-0">
-                        {formatRupiah(pkg.price)}
+                    <h2 className="font-editorial text-xl font-semibold text-[#153B46]">
+                      Log Pemesanan &amp; Riwayat
+                    </h2>
+                    <p className="text-xs text-[#526063] mt-0.5">
+                      Konfirmasi permintaan baru dan tandai perjalanan selesai setelah tur berakhir.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 p-1 bg-[#FCFBF8] border border-[#E2D9C8] rounded-xl">
+                    {bookingFilters.map((f) => {
+                      const active = bookingFilter === f.key;
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => setBookingFilter(f.key)}
+                          className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap tabular-nums cursor-pointer ${
+                            active
+                              ? 'bg-[#2F7774] text-[#FCFBF8]'
+                              : 'text-[#526063] hover:text-[#153B46] hover:bg-[#F6F3EC]'
+                          }`}
+                        >
+                          {f.label} ({f.count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {filteredGuideBookings.length === 0 ? (
+                  <EmptyStateCard
+                    title={`Belum ada pemesanan pada filter "${bookingFilter}".`}
+                    description="Permintaan pemesanan baru dari wisatawan akan muncul di daftar ini untuk Anda konfirmasi."
+                    icon={<ClipboardList className="w-5 h-5" />}
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    {filteredGuideBookings.map((b, idx) => {
+                      const pkg = state.packages.find((p) => p.id === b.packageId);
+                      const displayTitle = pkg ? formatPackageDisplayTitle(pkg) : b.packageTitle;
+                      const thumbSrc = pkg
+                        ? resolvePackageImageUrl(pkg)
+                        : '/images/real-hero-toba.jpg';
+                      return (
+                        <ScrollReveal key={b.id} delayMs={Math.min(idx * 45, 180)}>
+                          <CursorSpotlightCard
+                            as="article"
+                            className="group bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5 sm:p-6 space-y-4"
+                          >
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="flex flex-wrap items-center gap-3">
+                                <span className="font-mono text-sm font-bold text-[#153B46] tabular-nums">
+                                  {b.code}
+                                </span>
+                                <StatusBadge status={b.status} />
+                              </div>
+                              <p className="text-base font-bold text-[#2F7774] tabular-nums">
+                                {formatRupiah(b.packagePrice)}
+                              </p>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-4 pt-3 border-t border-[#E2D9C8]">
+                              <div className="sm:w-28 aspect-[4/3] rounded-xl overflow-hidden bg-[#EDE6D6] shrink-0">
+                                <ImageWithFallback
+                                  src={thumbSrc}
+                                  alt={displayTitle}
+                                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                />
+                              </div>
+
+                              <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                                <div>
+                                  <p className="font-bold text-[#153B46] leading-snug">
+                                    {displayTitle}
+                                  </p>
+                                  <p className="text-xs text-[#526063] mt-1">
+                                    Wisatawan:{' '}
+                                    <span className="font-semibold text-[#153B46]">
+                                      {b.touristName}
+                                    </span>{' '}
+                                    ({b.touristPhone})
+                                  </p>
+                                </div>
+                                <div className="text-xs text-[#526063] space-y-1">
+                                  <p>
+                                    Tanggal:{' '}
+                                    <span className="font-semibold text-[#153B46]">
+                                      {formatDateId(b.travelDate)}
+                                    </span>
+                                  </p>
+                                  <p>
+                                    Jam Mulai:{' '}
+                                    <span className="font-semibold text-[#153B46]">
+                                      {b.startTime}
+                                    </span>
+                                  </p>
+                                </div>
+                                <div className="text-xs text-[#526063] space-y-1">
+                                  <p className="tabular-nums">
+                                    Jumlah Peserta: {b.participants} orang
+                                  </p>
+                                  {b.notes && (
+                                    <p className="italic text-[#526063]">Catatan: "{b.notes}"</p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {b.status === 'Menunggu Konfirmasi Guide' && (
+                              <div className="pt-3 border-t border-[#E2D9C8] flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => acceptBooking(b.id)}
+                                  className="px-4 py-2 text-xs font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] active:scale-[0.99] rounded-xl cursor-pointer transition-all"
+                                >
+                                  Terima Pesanan
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRejectTargetId(b.id);
+                                    setRejectReason('');
+                                    setRejectErr('');
+                                  }}
+                                  className="px-4 py-2 text-xs font-semibold text-[#8E2B24] bg-[#FBF0EF] hover:bg-[#F5DFDD] border border-[#E8C2BF] rounded-xl cursor-pointer transition-colors"
+                                >
+                                  Tolak Pesanan
+                                </button>
+                              </div>
+                            )}
+
+                            {b.status === 'Tiket Aktif · Lunas' && (
+                              <div className="pt-3 border-t border-[#E2D9C8] flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-[#224D3A]">
+                                  Pembayaran sudah lunas diverifikasi Admin. Siap berangkat!
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => completeTrip(b.id)}
+                                  className="px-4 py-2 text-xs font-semibold text-[#FCFBF8] bg-[#315B48] hover:bg-[#264738] active:scale-[0.99] rounded-xl cursor-pointer transition-all"
+                                >
+                                  Tandai Perjalanan Selesai
+                                </button>
+                              </div>
+                            )}
+                          </CursorSpotlightCard>
+                        </ScrollReveal>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: KELOLA PAKET WISATA */}
+            {tab === 'packages' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-editorial text-xl font-semibold text-[#153B46]">
+                      Kelola Paket Wisata Anda
+                    </h2>
+                    <p className="text-xs text-[#526063] mt-0.5">
+                      Tambah, ubah foto sampul, tarif, durasi, atau titik kumpul paket wisata Anda.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openAddPackage}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] active:scale-[0.99] rounded-xl cursor-pointer transition-all whitespace-nowrap"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Tambah Paket Baru</span>
+                  </button>
+                </div>
+
+                {guidePackages.length === 0 ? (
+                  <EmptyStateCard
+                    title="Anda belum memiliki paket wisata."
+                    description="Klik Tambah Paket Baru untuk mulai menawarkan pengalaman lokal Danau Toba kepada wisatawan."
+                    icon={<Package className="w-5 h-5" />}
+                    actionLabel="Tambah Paket Baru"
+                    onAction={openAddPackage}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {guidePackages.map((pkg, idx) => (
+                      <ScrollReveal key={pkg.id} delayMs={Math.min(idx * 50, 200)}>
+                        <CursorSpotlightCard className="group bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl overflow-hidden flex flex-col justify-between h-full">
+                          <div>
+                            <div className="relative aspect-[16/9] bg-[#EDE6D6] overflow-hidden">
+                              <ImageWithFallback
+                                src={resolvePackageImageUrl(pkg)}
+                                alt={formatPackageDisplayTitle(pkg)}
+                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#153B46]/65 via-transparent to-transparent" />
+                              <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-[#FCFBF8]">
+                                <span className="inline-flex items-center gap-1 text-xs font-medium">
+                                  <MapPin className="w-3.5 h-3.5 text-[#E7DDCC]" />
+                                  {pkg.location} · {pkg.category}
+                                </span>
+                                <span className="text-sm font-bold tabular-nums bg-[#153B46]/80 px-2.5 py-1 rounded-lg">
+                                  {formatRupiah(pkg.price)}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="p-5 space-y-2">
+                              <h3 className="text-base font-bold text-[#153B46] leading-snug">
+                                {formatPackageDisplayTitle(pkg)}
+                              </h3>
+                              <p className="text-xs text-[#526063] line-clamp-2 leading-relaxed">
+                                {pkg.shortDescription}
+                              </p>
+                              <p className="text-xs text-[#526063] tabular-nums pt-1">
+                                {formatDurationLabel(pkg.durationHours)} · {pkg.distanceKm} km · Maks{' '}
+                                {pkg.maxParticipants} peserta · Kumpul: {pkg.meetingPoint}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="px-5 py-3.5 border-t border-[#E2D9C8] bg-[#F6F3EC]/50 flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => navigate('package-detail', { packageId: pkg.id })}
+                              className="text-xs font-semibold text-[#2F7774] hover:text-[#153B46] hover:underline cursor-pointer"
+                            >
+                              Pratinjau Halaman
+                            </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openEditPackage(pkg)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#153B46] bg-[#FCFBF8] hover:bg-[#E7DDCC] border border-[#D8CEB8] rounded-xl cursor-pointer transition-colors"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>Ubah</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTargetPkg(pkg)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#8E2B24] bg-[#FBF0EF] hover:bg-[#F5DFDD] border border-[#E8C2BF] rounded-xl cursor-pointer transition-colors"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Hapus</span>
+                              </button>
+                            </div>
+                          </div>
+                        </CursorSpotlightCard>
+                      </ScrollReveal>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: JADWAL GUIDE (INTERACTIVE MONTHLY CALENDAR + BLOCKED SUMMARY) */}
+            {tab === 'schedule' && (
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <div className="xl:col-span-8 bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 space-y-5">
+                  <div>
+                    <h2 className="font-editorial text-xl font-semibold text-[#153B46]">
+                      Kalender Ketersediaan Jadwal
+                    </h2>
+                    <p className="text-xs text-[#526063] mt-1">
+                      Klik tanggal untuk mengubah status{' '}
+                      <span className="font-semibold text-[#224D3A]">Tersedia</span> atau{' '}
+                      <span className="font-semibold text-[#8E2B24]">Tidak Tersedia</span>.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F6F3EC] border border-[#E2D9C8] rounded-xl px-4 py-2.5">
+                    <div className="flex flex-wrap gap-4 text-xs text-[#526063]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3.5 h-3.5 rounded bg-[#EAF2ED] border border-[#C2D8CC] inline-block" />
+                        <span>Tersedia</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3.5 h-3.5 rounded bg-[#FBF0EF] border border-[#E8C2BF] inline-block" />
+                        <span>Diblokir</span>
                       </span>
                     </div>
-                    <p className="mt-2 text-xs text-slate-600 line-clamp-2">
-                      {pkg.shortDescription}
-                    </p>
-                    <p className="mt-2 text-xs text-slate-500 tabular-nums">
-                      {pkg.durationHours} jam · {pkg.distanceKm} km · Maks {pkg.maxParticipants}{' '}
-                      peserta · Kumpul: {pkg.meetingPoint}
-                    </p>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCalMonth((prev) =>
+                            prev.month === 0
+                              ? { year: prev.year - 1, month: 11 }
+                              : { year: prev.year, month: prev.month - 1 }
+                          )
+                        }
+                        className="px-3 py-1.5 text-xs font-semibold text-[#153B46] bg-[#FCFBF8] border border-[#D8CEB8] rounded-lg hover:bg-[#E7DDCC] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        ← Bulan Lalu
+                      </button>
+                      <span className="text-sm font-bold text-[#153B46] min-w-[130px] text-center whitespace-nowrap">
+                        {monthNames[calMonth.month]} {calMonth.year}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCalMonth((prev) =>
+                            prev.month === 11
+                              ? { year: prev.year + 1, month: 0 }
+                              : { year: prev.year, month: prev.month + 1 }
+                          )
+                        }
+                        className="px-3 py-1.5 text-xs font-semibold text-[#153B46] bg-[#FCFBF8] border border-[#D8CEB8] rounded-lg hover:bg-[#E7DDCC] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Bulan Depan →
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openEditPackage(pkg)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0B3B60] bg-[#EAF4FC] hover:bg-[#D9ECFA] rounded-lg cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>Ubah</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTargetPkg(pkg)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Hapus</span>
-                    </button>
+                  <div className="grid grid-cols-7 gap-2 text-center">
+                    {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((day) => (
+                      <div key={day} className="text-xs font-semibold text-[#526063] py-1">
+                        {day}
+                      </div>
+                    ))}
+                    {calCells.map((dateStr, idx) => {
+                      if (!dateStr) return <div key={`empty-${idx}`} />;
+                      const isPast = dateStr < todayIso;
+                      const isUnavailable = guide.unavailableDates.includes(dateStr);
+                      const dayNum = Number(dateStr.split('-')[2]);
+
+                      return (
+                        <button
+                          key={dateStr}
+                          type="button"
+                          disabled={isPast}
+                          onClick={() => toggleGuideUnavailableDate(guide.id, dateStr)}
+                          aria-label={`${formatDateId(dateStr)} ${
+                            isUnavailable ? 'Tidak Tersedia' : 'Tersedia'
+                          }`}
+                          className={`py-2.5 px-1 rounded-xl border text-xs font-semibold tabular-nums transition-all ${
+                            isPast
+                              ? 'bg-[#F6F3EC]/50 text-[#526063]/40 border-[#E2D9C8]/50 cursor-not-allowed'
+                              : isUnavailable
+                              ? 'bg-[#FBF0EF] text-[#8E2B24] border-[#E8C2BF] hover:bg-[#F5DFDD] active:scale-[0.97] cursor-pointer'
+                              : 'bg-[#EAF2ED] text-[#224D3A] border-[#C2D8CC] hover:bg-[#DCE9E1] active:scale-[0.97] cursor-pointer'
+                          }`}
+                        >
+                          <span className="block">{dayNum}</span>
+                          {!isPast && (
+                            <span className="block text-[10px] font-normal mt-0.5">
+                              {isUnavailable ? 'Penuh' : 'Buka'}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
-      {/* TAB 3: JADWAL GUIDE (INTERACTIVE MONTHLY CALENDAR) */}
-      {tab === 'schedule' && (
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-bold text-[#0B3B60]">
-                Kalender Ketersediaan Jadwal
-              </h2>
-              <p className="text-xs text-slate-600 mt-1">
-                Klik tanggal untuk mengubah status <span className="font-semibold text-emerald-700">Tersedia</span> atau{' '}
-                <span className="font-semibold text-rose-700">Tidak Tersedia</span>. Tanggal merah
-                otomatis memblokir pemesanan wisatawan pada tanggal tersebut.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() =>
-                  setCalMonth((prev) =>
-                    prev.month === 0
-                      ? { year: prev.year - 1, month: 11 }
-                      : { year: prev.year, month: prev.month - 1 }
-                  )
-                }
-                className="px-3 py-1.5 text-xs font-semibold border border-[#E2E8F0] rounded-lg hover:bg-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                ← Bulan Lalu
-              </button>
-              <span className="text-sm font-bold text-[#0B3B60] min-w-[140px] text-center whitespace-nowrap">
-                {monthNames[calMonth.month]} {calMonth.year}
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  setCalMonth((prev) =>
-                    prev.month === 11
-                      ? { year: prev.year + 1, month: 0 }
-                      : { year: prev.year, month: prev.month + 1 }
-                  )
-                }
-                className="px-3 py-1.5 text-xs font-semibold border border-[#E2E8F0] rounded-lg hover:bg-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Bulan Depan →
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-4 text-xs">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-400 inline-block" />
-              <span>Tersedia (Bisa Dipesan)</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded bg-rose-100 border border-rose-400 inline-block" />
-              <span>Tidak Tersedia (Diblokir)</span>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-7 gap-2 text-center">
-            {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((day) => (
-              <div key={day} className="text-xs font-semibold text-slate-500 py-1">
-                {day}
-              </div>
-            ))}
-            {calCells.map((dateStr, idx) => {
-              if (!dateStr) return <div key={`empty-${idx}`} />;
-              const isPast = dateStr < todayIso;
-              const isUnavailable = guide.unavailableDates.includes(dateStr);
-              const dayNum = Number(dateStr.split('-')[2]);
-
-              return (
-                <button
-                  key={dateStr}
-                  type="button"
-                  disabled={isPast}
-                  onClick={() => toggleGuideUnavailableDate(guide.id, dateStr)}
-                  aria-label={`${formatDateId(dateStr)} ${
-                    isUnavailable ? 'Tidak Tersedia' : 'Tersedia'
-                  }`}
-                  className={`py-2.5 px-1 rounded-lg border text-xs font-semibold tabular-nums transition-colors ${
-                    isPast
-                      ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed'
-                      : isUnavailable
-                      ? 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100 cursor-pointer'
-                      : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 cursor-pointer'
-                  }`}
+                <CursorSpotlightCard
+                  lift={false}
+                  className="xl:col-span-4 bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5 space-y-4"
                 >
-                  <span className="block">{dayNum}</span>
-                  {!isPast && (
-                    <span className="block text-[10px] font-normal mt-0.5">
-                      {isUnavailable ? 'Penuh' : 'Buka'}
-                    </span>
+                  <div>
+                    <h3 className="font-editorial text-base font-semibold text-[#153B46]">
+                      Tanggal Diblokir ({sortedBlockedDates.length})
+                    </h3>
+                    <p className="text-xs text-[#526063] mt-1">
+                      Tanggal terblokir otomatis mencegah wisatawan memilih hari tersebut saat
+                      pemesanan.
+                    </p>
+                  </div>
+
+                  {sortedBlockedDates.length === 0 ? (
+                    <p className="text-xs text-[#526063] bg-[#F6F3EC] border border-[#E2D9C8] rounded-xl p-4">
+                      Belum ada tanggal yang diblokir. Klik tanggal mana pun di kalender untuk
+                      menandai jadwal penuh.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                      {sortedBlockedDates.map((d) => (
+                        <li
+                          key={d}
+                          className="flex items-center justify-between gap-2 px-3 py-2 bg-[#FBF0EF] border border-[#E8C2BF] rounded-xl text-xs"
+                        >
+                          <span className="font-medium text-[#8E2B24] tabular-nums">
+                            {formatDateId(d)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleGuideUnavailableDate(guide.id, d)}
+                            className="text-xs font-semibold text-[#153B46] hover:underline cursor-pointer whitespace-nowrap"
+                          >
+                            Buka
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: PROFIL & ULASAN */}
-      {tab === 'profile' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <form
-            onSubmit={handleSaveProfile}
-            noValidate
-            className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4"
-          >
-            <h2 className="text-lg font-bold text-[#0B3B60]">Kelola Profil Pemandu</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="gp-name" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Nama Lengkap
-                </label>
-                <input
-                  id="gp-name"
-                  type="text"
-                  value={pName}
-                  onChange={(e) => setPName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                />
-                {pErrors.name && <p className="mt-1 text-xs text-rose-600">{pErrors.name}</p>}
+                </CursorSpotlightCard>
               </div>
-              <div>
-                <label htmlFor="gp-phone" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Nomor WhatsApp
-                </label>
-                <input
-                  id="gp-phone"
-                  type="tel"
-                  value={pPhone}
-                  onChange={(e) => setPPhone(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                />
-                {pErrors.phone && <p className="mt-1 text-xs text-rose-600">{pErrors.phone}</p>}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="gp-area" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Label Area Layanan
-                </label>
-                <input
-                  id="gp-area"
-                  type="text"
-                  value={pArea}
-                  onChange={(e) => setPArea(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                />
-                {pErrors.areaLabel && (
-                  <p className="mt-1 text-xs text-rose-600">{pErrors.areaLabel}</p>
-                )}
-              </div>
-              <div>
-                <label htmlFor="gp-cert" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Sertifikasi Lokal
-                </label>
-                <input
-                  id="gp-cert"
-                  type="text"
-                  value={pCert}
-                  onChange={(e) => setPCert(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="gp-bio" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                Biografi Singkat
-              </label>
-              <textarea
-                id="gp-bio"
-                rows={4}
-                value={pBio}
-                onChange={(e) => setPBio(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-              />
-              {pErrors.bio && <p className="mt-1 text-xs text-rose-600">{pErrors.bio}</p>}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <span className="block text-xs font-semibold text-[#0B3B60] mb-1.5">
-                  Spesialisasi
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {CATEGORIES.map((spec) => (
-                    <button
-                      key={spec}
-                      type="button"
-                      onClick={() =>
-                        setPSpecs((prev) =>
-                          prev.includes(spec) ? prev.filter((x) => x !== spec) : [...prev, spec]
-                        )
-                      }
-                      className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer ${
-                        pSpecs.includes(spec)
-                          ? 'bg-[#EAF4FC] text-[#0077C8] border-[#0077C8]'
-                          : 'bg-[#F8FAFC] text-slate-600 border-[#E2E8F0]'
-                      }`}
-                    >
-                      {spec}
-                    </button>
-                  ))}
-                </div>
-                {pErrors.specialties && (
-                  <p className="mt-1 text-xs text-rose-600">{pErrors.specialties}</p>
-                )}
-              </div>
-
-              <div>
-                <span className="block text-xs font-semibold text-[#0B3B60] mb-1.5">Bahasa</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {LANGUAGES.map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() =>
-                        setPLangs((prev) =>
-                          prev.includes(lang) ? prev.filter((x) => x !== lang) : [...prev, lang]
-                        )
-                      }
-                      className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer ${
-                        pLangs.includes(lang)
-                          ? 'bg-[#EAF4FC] text-[#0077C8] border-[#0077C8]'
-                          : 'bg-[#F8FAFC] text-slate-600 border-[#E2E8F0]'
-                      }`}
-                    >
-                      {lang}
-                    </button>
-                  ))}
-                </div>
-                {pErrors.languages && (
-                  <p className="mt-1 text-xs text-rose-600">{pErrors.languages}</p>
-                )}
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#0077C8] hover:bg-[#0062A6] rounded-lg cursor-pointer"
-            >
-              Simpan Perubahan Profil
-            </button>
-          </form>
-
-          <div className="lg:col-span-5 space-y-3">
-            <h2 className="text-lg font-bold text-[#0B3B60]">
-              Ulasan Wisatawan ({guideReviews.length})
-            </h2>
-            {guideReviews.length === 0 ? (
-              <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 text-sm text-slate-600">
-                Belum ada ulasan dari wisatawan.
-              </div>
-            ) : (
-              guideReviews.map((r) => (
-                <div
-                  key={r.id}
-                  className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-bold text-[#0B3B60]">{r.touristName}</p>
-                    <span className="text-xs font-bold text-amber-600 tabular-nums">
-                      ★ {r.rating}/5
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500">{r.packageTitle}</p>
-                  <p className="text-sm text-slate-700">{r.comment}</p>
-                </div>
-              ))
             )}
-          </div>
+
+            {/* TAB 4: PROFIL & ULASAN */}
+            {tab === 'profile' && (
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <form
+                  onSubmit={handleSaveProfile}
+                  noValidate
+                  className="xl:col-span-7 bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 space-y-4"
+                >
+                  <h2 className="font-editorial text-xl font-semibold text-[#153B46]">
+                    Kelola Profil Pemandu
+                  </h2>
+                  <GorgaDivider tone="warm" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="gp-name" className="block text-xs font-semibold text-[#153B46] mb-1">
+                        Nama Lengkap
+                      </label>
+                      <input
+                        id="gp-name"
+                        type="text"
+                        value={pName}
+                        onChange={(e) => setPName(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
+                      />
+                      {pErrors.name && <p className="mt-1 text-xs text-[#8E2B24]">{pErrors.name}</p>}
+                    </div>
+                    <div>
+                      <label htmlFor="gp-phone" className="block text-xs font-semibold text-[#153B46] mb-1">
+                        Nomor WhatsApp
+                      </label>
+                      <input
+                        id="gp-phone"
+                        type="tel"
+                        value={pPhone}
+                        onChange={(e) => setPPhone(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
+                      />
+                      {pErrors.phone && (
+                        <p className="mt-1 text-xs text-[#8E2B24]">{pErrors.phone}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="gp-area" className="block text-xs font-semibold text-[#153B46] mb-1">
+                        Label Area Layanan
+                      </label>
+                      <input
+                        id="gp-area"
+                        type="text"
+                        value={pArea}
+                        onChange={(e) => setPArea(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
+                      />
+                      {pErrors.areaLabel && (
+                        <p className="mt-1 text-xs text-[#8E2B24]">{pErrors.areaLabel}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor="gp-cert" className="block text-xs font-semibold text-[#153B46] mb-1">
+                        Sertifikasi Lokal
+                      </label>
+                      <input
+                        id="gp-cert"
+                        type="text"
+                        value={pCert}
+                        onChange={(e) => setPCert(e.target.value)}
+                        className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="gp-bio" className="block text-xs font-semibold text-[#153B46] mb-1">
+                      Biografi Singkat
+                    </label>
+                    <textarea
+                      id="gp-bio"
+                      rows={4}
+                      value={pBio}
+                      onChange={(e) => setPBio(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
+                    />
+                    {pErrors.bio && <p className="mt-1 text-xs text-[#8E2B24]">{pErrors.bio}</p>}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <span className="block text-xs font-semibold text-[#153B46] mb-1.5">
+                        Spesialisasi
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {CATEGORIES.map((spec) => {
+                          const selected = pSpecs.includes(spec);
+                          return (
+                            <button
+                              key={spec}
+                              type="button"
+                              onClick={() =>
+                                setPSpecs((prev) =>
+                                  prev.includes(spec)
+                                    ? prev.filter((x) => x !== spec)
+                                    : [...prev, spec]
+                                )
+                              }
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg border cursor-pointer transition-colors ${
+                                selected
+                                  ? 'bg-[#E5F1EF] text-[#1D5451] border-[#2F7774] font-semibold'
+                                  : 'bg-[#F6F3EC] text-[#526063] border-[#D8CEB8] hover:border-[#2F7774]/40'
+                              }`}
+                            >
+                              {selected && <Check className="w-3 h-3" />}
+                              <span>{spec}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {pErrors.specialties && (
+                        <p className="mt-1 text-xs text-[#8E2B24]">{pErrors.specialties}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <span className="block text-xs font-semibold text-[#153B46] mb-1.5">
+                        Bahasa
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {LANGUAGES.map((lang) => {
+                          const selected = pLangs.includes(lang);
+                          return (
+                            <button
+                              key={lang}
+                              type="button"
+                              onClick={() =>
+                                setPLangs((prev) =>
+                                  prev.includes(lang)
+                                    ? prev.filter((x) => x !== lang)
+                                    : [...prev, lang]
+                                )
+                              }
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg border cursor-pointer transition-colors ${
+                                selected
+                                  ? 'bg-[#E5F1EF] text-[#1D5451] border-[#2F7774] font-semibold'
+                                  : 'bg-[#F6F3EC] text-[#526063] border-[#D8CEB8] hover:border-[#2F7774]/40'
+                              }`}
+                            >
+                              {selected && <Check className="w-3 h-3" />}
+                              <span>{lang}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {pErrors.languages && (
+                        <p className="mt-1 text-xs text-[#8E2B24]">{pErrors.languages}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-5 py-2.5 text-sm font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed rounded-xl cursor-pointer transition-all"
+                  >
+                    {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan Profil'}
+                  </button>
+                </form>
+
+                <div className="xl:col-span-5 space-y-3">
+                  <h2 className="font-editorial text-xl font-semibold text-[#153B46]">
+                    Ulasan Wisatawan ({guideReviews.length})
+                  </h2>
+                  {guideReviews.length === 0 ? (
+                    <EmptyStateCard
+                      title="Belum ada ulasan dari wisatawan."
+                      description="Ulasan terverifikasi akan tampil di sini setelah wisatawan menyelesaikan perjalanan bersama Anda."
+                      icon={<Star className="w-5 h-5" />}
+                    />
+                  ) : (
+                    guideReviews.map((r, idx) => {
+                      const matchedPkg = state.packages.find((p) => p.id === r.packageId);
+                      const displayTitle = matchedPkg
+                        ? formatPackageDisplayTitle(matchedPkg)
+                        : r.packageTitle;
+                      return (
+                        <ScrollReveal key={r.id} delayMs={Math.min(idx * 45, 180)}>
+                          <CursorSpotlightCard
+                            lift={false}
+                            className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-4 space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <p className="text-sm font-bold text-[#153B46]">{r.touristName}</p>
+                              <span className="text-xs font-bold text-[#B99A62] tabular-nums">
+                                ★ {r.rating}/5
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#526063]">{displayTitle}</p>
+                            <p className="text-sm text-[#202A2C] leading-relaxed">{r.comment}</p>
+                          </CursorSpotlightCard>
+                        </ScrollReveal>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+          </PageTransitionShell>
         </div>
-      )}
+      </div>
 
       {/* REJECT BOOKING MODAL */}
-      {rejectTargetId && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reject-booking-title"
+      <EditorialModal
+        open={Boolean(rejectTargetId)}
+        onClose={() => setRejectTargetId(null)}
+        labelledBy="reject-booking-title"
+      >
+        <form
+          onSubmit={handleRejectSubmit}
+          className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl w-full p-6 space-y-4 shadow-xl"
         >
-          <form
-            onSubmit={handleRejectSubmit}
-            className="bg-white border border-[#E2E8F0] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl"
+          <h3
+            id="reject-booking-title"
+            className="font-editorial text-lg font-semibold text-[#153B46]"
           >
-            <h3 id="reject-booking-title" className="text-lg font-bold text-[#0B3B60]">
-              Tolak Permintaan Pesanan
-            </h3>
-            <p className="text-xs text-slate-600">
-              Wisatawan tidak akan ditagih biaya apa pun. Wajib tuliskan alasan penolakan yang
-              jelas.
-            </p>
-            <div>
-              <textarea
-                rows={3}
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="Contoh: Jadwal pada tanggal tersebut bentrok dengan perjalanan lain."
-                className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-              />
-              {rejectErr && <p className="mt-1 text-xs text-rose-600">{rejectErr}</p>}
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRejectTargetId(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
-              >
-                Konfirmasi Tolak
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+            Tolak Permintaan Pesanan
+          </h3>
+          <p className="text-xs text-[#526063]">
+            Wisatawan tidak akan ditagih biaya apa pun. Wajib tuliskan alasan penolakan yang jelas.
+          </p>
+          <div>
+            <textarea
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Contoh: Jadwal pada tanggal tersebut bentrok dengan perjalanan lain."
+              className="w-full px-3.5 py-2.5 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
+            />
+            {rejectErr && <p className="mt-1 text-xs text-[#8E2B24]">{rejectErr}</p>}
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setRejectTargetId(null)}
+              className="px-4 py-2 text-xs font-semibold text-[#153B46] bg-[#F6F3EC] hover:bg-[#E7DDCC] border border-[#D8CEB8] rounded-xl cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 text-xs font-semibold text-[#FCFBF8] bg-[#A63A32] hover:bg-[#8E2B24] disabled:opacity-60 disabled:cursor-not-allowed rounded-xl cursor-pointer"
+            >
+              {isSubmitting ? 'Memproses...' : 'Konfirmasi Tolak'}
+            </button>
+          </div>
+        </form>
+      </EditorialModal>
 
       {/* ADD / EDIT PACKAGE MODAL */}
-      {pkgModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pkg-modal-title"
+      <EditorialModal
+        open={pkgModalOpen}
+        onClose={() => setPkgModalOpen(false)}
+        labelledBy="pkg-modal-title"
+        maxWidthClass="max-w-2xl"
+      >
+        <form
+          onSubmit={handleSavePackage}
+          noValidate
+          className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl w-full p-6 space-y-4 shadow-xl"
         >
-          <form
-            onSubmit={handleSavePackage}
-            noValidate
-            className="bg-white border border-[#E2E8F0] rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-xl my-8"
-          >
-            <h3 id="pkg-modal-title" className="text-lg font-bold text-[#0B3B60]">
+          <div className="flex items-center justify-between gap-3">
+            <h3
+              id="pkg-modal-title"
+              className="font-editorial text-lg font-semibold text-[#153B46]"
+            >
               {editingPkgId ? 'Ubah Paket Wisata' : 'Tambah Paket Wisata Baru'}
             </h3>
+            <button
+              type="button"
+              onClick={() => setPkgModalOpen(false)}
+              aria-label="Tutup modal paket"
+              className="p-1.5 rounded-lg text-[#526063] hover:text-[#153B46] hover:bg-[#F6F3EC] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2">
-                <label htmlFor="pkg-title" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Judul Paket
-                </label>
-                <input
-                  id="pkg-title"
-                  type="text"
-                  value={pkgTitle}
-                  onChange={(e) => setPkgTitle(e.target.value)}
-                  placeholder="Contoh: Eksplorasi Pagi Bukit Beta & Tuktuk"
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                />
-                {pkgErrors.title && <p className="mt-1 text-xs text-rose-600">{pkgErrors.title}</p>}
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label htmlFor="pkg-title" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Judul Paket
+              </label>
+              <input
+                id="pkg-title"
+                type="text"
+                value={pkgTitle}
+                onChange={(e) => setPkgTitle(e.target.value)}
+                placeholder="Contoh: Eksplorasi Pagi Bukit Beta & Tuktuk"
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C]"
+              />
+              {pkgErrors.title && (
+                <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.title}</p>
+              )}
+            </div>
 
-              <div>
-                <label htmlFor="pkg-loc" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Lokasi
-                </label>
-                <select
-                  id="pkg-loc"
-                  value={pkgLocation}
-                  onChange={(e) => setPkgLocation(e.target.value as TobaLocation)}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                >
-                  {LOCATIONS.map((loc) => (
-                    <option key={loc} value={loc}>
-                      {loc}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <label htmlFor="pkg-loc" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Lokasi
+              </label>
+              <select
+                id="pkg-loc"
+                value={pkgLocation}
+                onChange={(e) => setPkgLocation(e.target.value as TobaLocation)}
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C]"
+              >
+                {LOCATIONS.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              <div>
-                <label htmlFor="pkg-cat" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Kategori
-                </label>
-                <select
-                  id="pkg-cat"
-                  value={pkgCategory}
-                  onChange={(e) => setPkgCategory(e.target.value as GuideSpecialty)}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                >
-                  {CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <label htmlFor="pkg-cat" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Kategori
+              </label>
+              <select
+                id="pkg-cat"
+                value={pkgCategory}
+                onChange={(e) => setPkgCategory(e.target.value as GuideSpecialty)}
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C]"
+              >
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              <div>
-                <label htmlFor="pkg-price" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Harga Paket (Rp)
-                </label>
-                <input
-                  id="pkg-price"
-                  type="number"
-                  step={5000}
-                  value={pkgPrice}
-                  onChange={(e) => setPkgPrice(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg tabular-nums"
-                />
-                {pkgErrors.price && <p className="mt-1 text-xs text-rose-600">{pkgErrors.price}</p>}
-              </div>
+            <div>
+              <label htmlFor="pkg-price" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Harga Paket (Rp)
+              </label>
+              <input
+                id="pkg-price"
+                type="number"
+                step={5000}
+                value={pkgPrice}
+                onChange={(e) => setPkgPrice(Number(e.target.value))}
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] tabular-nums"
+              />
+              {pkgErrors.price && (
+                <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.price}</p>
+              )}
+            </div>
 
-              <div>
-                <label htmlFor="pkg-start" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Jam Mulai Standar
-                </label>
-                <input
-                  id="pkg-start"
-                  type="text"
-                  value={pkgStartTime}
-                  onChange={(e) => setPkgStartTime(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                />
-                {pkgErrors.startTime && (
-                  <p className="mt-1 text-xs text-rose-600">{pkgErrors.startTime}</p>
-                )}
-              </div>
+            <div>
+              <label htmlFor="pkg-start" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Jam Mulai Standar
+              </label>
+              <input
+                id="pkg-start"
+                type="text"
+                value={pkgStartTime}
+                onChange={(e) => setPkgStartTime(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C]"
+              />
+              {pkgErrors.startTime && (
+                <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.startTime}</p>
+              )}
+            </div>
 
-              <div>
-                <label htmlFor="pkg-dur" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Durasi (Jam)
-                </label>
-                <input
-                  id="pkg-dur"
-                  type="number"
-                  step={0.5}
-                  value={pkgDuration}
-                  onChange={(e) => setPkgDuration(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg tabular-nums"
-                />
-                {pkgErrors.durationHours && (
-                  <p className="mt-1 text-xs text-rose-600">{pkgErrors.durationHours}</p>
-                )}
-              </div>
+            <div>
+              <label htmlFor="pkg-dur" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Durasi (Jam)
+              </label>
+              <input
+                id="pkg-dur"
+                type="number"
+                step={0.5}
+                value={pkgDuration}
+                onChange={(e) => setPkgDuration(Number(e.target.value))}
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] tabular-nums"
+              />
+              {pkgErrors.durationHours && (
+                <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.durationHours}</p>
+              )}
+            </div>
 
-              <div>
-                <label htmlFor="pkg-dist" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Estimasi Jarak (km)
-                </label>
-                <input
-                  id="pkg-dist"
-                  type="number"
-                  value={pkgDistance}
-                  onChange={(e) => setPkgDistance(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg tabular-nums"
-                />
-                {pkgErrors.distanceKm && (
-                  <p className="mt-1 text-xs text-rose-600">{pkgErrors.distanceKm}</p>
-                )}
-              </div>
+            <div>
+              <label htmlFor="pkg-dist" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Estimasi Jarak (km)
+              </label>
+              <input
+                id="pkg-dist"
+                type="number"
+                value={pkgDistance}
+                onChange={(e) => setPkgDistance(Number(e.target.value))}
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] tabular-nums"
+              />
+              {pkgErrors.distanceKm && (
+                <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.distanceKm}</p>
+              )}
+            </div>
 
-              <div>
-                <label htmlFor="pkg-max" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Maksimal Peserta
-                </label>
-                <input
-                  id="pkg-max"
-                  type="number"
-                  value={pkgMaxPart}
-                  onChange={(e) => setPkgMaxPart(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg tabular-nums"
-                />
-                {pkgErrors.maxParticipants && (
-                  <p className="mt-1 text-xs text-rose-600">{pkgErrors.maxParticipants}</p>
-                )}
-              </div>
+            <div>
+              <label htmlFor="pkg-max" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Maksimal Peserta
+              </label>
+              <input
+                id="pkg-max"
+                type="number"
+                value={pkgMaxPart}
+                onChange={(e) => setPkgMaxPart(Number(e.target.value))}
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] tabular-nums"
+              />
+              {pkgErrors.maxParticipants && (
+                <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.maxParticipants}</p>
+              )}
+            </div>
 
-              <div>
-                <label htmlFor="pkg-img" className="block text-xs font-semibold text-[#0B3B60] mb-1">
+            <div className="flex items-end gap-3">
+              <div className="flex-1">
+                <label htmlFor="pkg-img" className="block text-xs font-semibold text-[#153B46] mb-1">
                   Foto Sampul Paket
                 </label>
                 <select
                   id="pkg-img"
                   value={pkgImageUrl}
                   onChange={(e) => setPkgImageUrl(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+                  className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C]"
                 >
                   {IMAGE_PRESETS.map((img) => (
                     <option key={img.url} value={img.url}>
@@ -1082,98 +1420,112 @@ export function GuideDashboard() {
                   ))}
                 </select>
               </div>
-
-              <div>
-                <label htmlFor="pkg-mp" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Titik Kumpul
-                </label>
-                <input
-                  id="pkg-mp"
-                  type="text"
-                  value={pkgMeetingPoint}
-                  onChange={(e) => setPkgMeetingPoint(e.target.value)}
-                  placeholder="Contoh: Pelabuhan Tomok"
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
+              <div className="w-16 aspect-[4/3] rounded-lg overflow-hidden border border-[#D8CEB8] bg-[#EDE6D6] shrink-0">
+                <ImageWithFallback
+                  src={pkgImageUrl}
+                  alt="Preview sampul paket"
+                  className="w-full h-full object-cover"
                 />
-                {pkgErrors.meetingPoint && (
-                  <p className="mt-1 text-xs text-rose-600">{pkgErrors.meetingPoint}</p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="pkg-mpd" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Detail Alamat Titik Kumpul
-                </label>
-                <input
-                  id="pkg-mpd"
-                  type="text"
-                  value={pkgMeetingDetail}
-                  onChange={(e) => setPkgMeetingDetail(e.target.value)}
-                  placeholder="Patokan spesifik tempat bertemu"
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                />
-                {pkgErrors.meetingPointDetail && (
-                  <p className="mt-1 text-xs text-rose-600">{pkgErrors.meetingPointDetail}</p>
-                )}
-              </div>
-
-              <div className="sm:col-span-2">
-                <label htmlFor="pkg-desc" className="block text-xs font-semibold text-[#0B3B60] mb-1">
-                  Deskripsi Singkat Paket
-                </label>
-                <textarea
-                  id="pkg-desc"
-                  rows={3}
-                  value={pkgDesc}
-                  onChange={(e) => setPkgDesc(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg"
-                />
-                {pkgErrors.shortDescription && (
-                  <p className="mt-1 text-xs text-rose-600">{pkgErrors.shortDescription}</p>
-                )}
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setPkgModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#0077C8] hover:bg-[#0062A6] rounded-lg cursor-pointer"
-              >
-                {editingPkgId ? 'Simpan Perubahan' : 'Publikasikan Paket'}
-              </button>
+            <div>
+              <label htmlFor="pkg-mp" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Titik Kumpul
+              </label>
+              <input
+                id="pkg-mp"
+                type="text"
+                value={pkgMeetingPoint}
+                onChange={(e) => setPkgMeetingPoint(e.target.value)}
+                placeholder="Contoh: Pelabuhan Tomok"
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C]"
+              />
+              {pkgErrors.meetingPoint && (
+                <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.meetingPoint}</p>
+              )}
             </div>
-          </form>
-        </div>
-      )}
+
+            <div>
+              <label htmlFor="pkg-mpd" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Detail Alamat Titik Kumpul
+              </label>
+              <input
+                id="pkg-mpd"
+                type="text"
+                value={pkgMeetingDetail}
+                onChange={(e) => setPkgMeetingDetail(e.target.value)}
+                placeholder="Patokan spesifik tempat bertemu"
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C]"
+              />
+              {pkgErrors.meetingPointDetail && (
+                <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.meetingPointDetail}</p>
+              )}
+            </div>
+
+            <div className="sm:col-span-2">
+              <label htmlFor="pkg-desc" className="block text-xs font-semibold text-[#153B46] mb-1">
+                Deskripsi Singkat Paket
+              </label>
+              <textarea
+                id="pkg-desc"
+                rows={3}
+                value={pkgDesc}
+                onChange={(e) => setPkgDesc(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C]"
+              />
+              {pkgErrors.shortDescription && (
+                <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.shortDescription}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setPkgModalOpen(false)}
+              className="px-4 py-2 text-xs font-semibold text-[#153B46] bg-[#F6F3EC] hover:bg-[#E7DDCC] border border-[#D8CEB8] rounded-xl cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 text-xs font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] disabled:opacity-60 disabled:cursor-not-allowed rounded-xl cursor-pointer"
+            >
+              {isSubmitting
+                ? 'Menyimpan...'
+                : editingPkgId
+                ? 'Simpan Perubahan'
+                : 'Publikasikan Paket'}
+            </button>
+          </div>
+        </form>
+      </EditorialModal>
 
       {/* DELETE PACKAGE CONFIRM MODAL */}
-      {deleteTargetPkg && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="del-pkg-title"
-        >
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <h3 id="del-pkg-title" className="text-lg font-bold text-[#0B3B60]">
+      <EditorialModal
+        open={Boolean(deleteTargetPkg)}
+        onClose={() => setDeleteTargetPkg(null)}
+        labelledBy="del-pkg-title"
+      >
+        {deleteTargetPkg && (
+          <div className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl w-full p-6 space-y-4 shadow-xl">
+            <h3 id="del-pkg-title" className="font-editorial text-lg font-semibold text-[#153B46]">
               Hapus Paket Wisata?
             </h3>
-            <p className="text-sm text-slate-600">
-              Anda akan menghapus paket <span className="font-bold">{deleteTargetPkg.title}</span>{' '}
+            <p className="text-sm text-[#526063]">
+              Anda akan menghapus paket{' '}
+              <span className="font-bold text-[#153B46]">
+                {formatPackageDisplayTitle(deleteTargetPkg)}
+              </span>{' '}
               dari katalog publik.
             </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteTargetPkg(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#153B46] bg-[#F6F3EC] hover:bg-[#E7DDCC] border border-[#D8CEB8] rounded-xl cursor-pointer"
               >
                 Batal
               </button>
@@ -1183,14 +1535,14 @@ export function GuideDashboard() {
                   deletePackage(deleteTargetPkg.id);
                   setDeleteTargetPkg(null);
                 }}
-                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#FCFBF8] bg-[#A63A32] hover:bg-[#8E2B24] rounded-xl cursor-pointer"
               >
                 Ya, Hapus Paket
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </EditorialModal>
     </div>
   );
 }
