@@ -12,9 +12,15 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SERVICE_FEE, calculateBookingTotal, formatRupiah } from '../utils/bookingLogic';
+import {
+  formatDurationLabel,
+  formatPackageDisplayTitle,
+  resolvePackageImageUrl,
+} from '../utils/packageDisplay';
 import { GuideAvatar } from './GuideAvatar';
 import { ImageWithFallback } from './ImageWithFallback';
 import { GuideWhatsAppPreview } from './GuideWhatsAppPreview';
+import { GorgaDivider } from './MotionPrimitives';
 
 export function PackageDetailPage() {
   const { state, selectedPackageId, navigate, startPackageBooking } = useApp();
@@ -24,20 +30,24 @@ export function PackageDetailPage() {
   if (!pkg) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <p className="text-base font-semibold text-[#0B3B60]">Paket wisata tidak ditemukan.</p>
+        <p className="font-editorial text-lg font-semibold text-[#153B46]">
+          Paket wisata tidak ditemukan.
+        </p>
       </div>
     );
   }
 
   const guide = state.guides.find((g) => g.id === pkg.guideId);
   const pricing = calculateBookingTotal(pkg.price);
+  const displayTitle = formatPackageDisplayTitle(pkg);
+  const isGuideVerified = guide?.verificationStatus === 'Terverifikasi';
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <button
         type="button"
         onClick={() => navigate('packages')}
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0077C8] hover:text-[#0062A6] mb-6 cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2F7774] hover:text-[#153B46] mb-6 cursor-pointer transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Kembali ke Paket Wisata</span>
@@ -46,64 +56,67 @@ export function PackageDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Main Detail */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
-            <div className="aspect-[16/9] bg-slate-100">
+          <div className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl overflow-hidden">
+            <div className="aspect-[16/9] bg-[#EDE6D6]">
               <ImageWithFallback
-                src={pkg.imageUrl}
-                alt={pkg.title}
+                src={resolvePackageImageUrl(pkg)}
+                loading="eager"
+                alt={`${displayTitle} di ${pkg.location}`}
                 className="w-full h-full object-cover"
               />
             </div>
 
             <div className="p-6 sm:p-8">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600 mb-2">
-                <span className="text-[#0077C8] font-semibold">{pkg.location}</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#526063] mb-2">
+                <span className="text-[#2F7774] font-semibold">{pkg.location}</span>
                 <span aria-hidden="true">·</span>
                 <span>{pkg.category}</span>
                 <span aria-hidden="true">·</span>
                 <span>Mulai {pkg.startTime}</span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#0B3B60]">{pkg.title}</h1>
-              <p className="mt-3 text-sm sm:text-base text-slate-700 leading-relaxed">
+              <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#153B46] leading-snug">
+                {displayTitle}
+              </h1>
+              <p className="mt-3 text-sm sm:text-base text-[#202A2C] leading-relaxed">
                 {pkg.shortDescription}
               </p>
 
               {/* Key specs strip */}
-              <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
+              <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 bg-[#F6F3EC] border border-[#E2D9C8] rounded-xl p-4">
                 <div>
-                  <p className="text-xs text-slate-500 flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#0077C8]" />
+                  <p className="text-xs text-[#526063] flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-[#2F7774]" />
                     Durasi
                   </p>
-                  <p className="text-sm font-bold text-[#0B3B60] tabular-nums mt-0.5">
-                    {pkg.durationHours} Jam
+                  <p className="text-sm font-bold text-[#153B46] tabular-nums mt-0.5">
+                    {formatDurationLabel(pkg.durationHours)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 flex items-center gap-1">
-                    <Route className="w-3.5 h-3.5 text-[#0077C8]" />
+                  <p className="text-xs text-[#526063] flex items-center gap-1">
+                    <Route className="w-3.5 h-3.5 text-[#2F7774]" />
                     Estimasi Jarak
                   </p>
-                  <p className="text-sm font-bold text-[#0B3B60] tabular-nums mt-0.5">
+                  <p className="text-sm font-bold text-[#153B46] tabular-nums mt-0.5">
                     {pkg.distanceKm} km
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-[#0077C8]" />
+                  <p className="text-xs text-[#526063] flex items-center gap-1">
+                    <Users className="w-3.5 h-3.5 text-[#2F7774]" />
                     Kapasitas
                   </p>
-                  <p className="text-sm font-bold text-[#0B3B60] tabular-nums mt-0.5">
+                  <p className="text-sm font-bold text-[#153B46] tabular-nums mt-0.5">
                     Maks {pkg.maxParticipants} orang
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#0077C8]" />
+                  <p className="text-xs text-[#526063] flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#B96D52]" />
                     Titik Kumpul
                   </p>
-                  <p className="text-sm font-bold text-[#0B3B60] truncate mt-0.5">
+                  <p className="text-sm font-bold text-[#153B46] truncate mt-0.5">
                     {pkg.meetingPoint}
                   </p>
                 </div>
@@ -112,12 +125,14 @@ export function PackageDetailPage() {
           </div>
 
           {/* Itinerary */}
-          <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8">
-            <h2 className="text-lg font-bold text-[#0B3B60] mb-4">Rencana Perjalanan (Itinerary)</h2>
-            <ol className="space-y-3">
+          <section className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 sm:p-8">
+            <h2 className="font-editorial text-xl font-semibold text-[#153B46] mb-4">
+              Rencana Perjalanan (Itinerary)
+            </h2>
+            <ol className="space-y-3.5">
               {pkg.itinerary.map((step, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm text-slate-700">
-                  <span className="w-6 h-6 rounded-full bg-[#EAF4FC] text-[#0077C8] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                <li key={i} className="flex items-start gap-3.5 text-sm text-[#202A2C]">
+                  <span className="w-6 h-6 rounded-full bg-[#F6F3EC] border border-[#D8CEB8] text-[#153B46] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                     {i + 1}
                   </span>
                   <span className="leading-relaxed">{step}</span>
@@ -127,24 +142,24 @@ export function PackageDetailPage() {
           </section>
 
           {/* Includes & Excludes */}
-          <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <section className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <h2 className="text-base font-bold text-[#0B3B60] mb-3">Fasilitas Termasuk</h2>
-              <ul className="space-y-2">
+              <h2 className="text-base font-bold text-[#153B46] mb-3">Fasilitas Termasuk</h2>
+              <ul className="space-y-2.5">
                 {pkg.includes.map((inc, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-sm text-slate-700">
-                    <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <li key={idx} className="flex items-start gap-2 text-sm text-[#202A2C]">
+                    <Check className="w-4 h-4 text-[#315B48] shrink-0 mt-0.5" />
                     <span>{inc}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-[#0B3B60] mb-3">Tidak Termasuk</h2>
-              <ul className="space-y-2">
+            <div className="md:border-l md:border-[#E2D9C8] md:pl-6">
+              <h2 className="text-base font-bold text-[#153B46] mb-3">Tidak Termasuk</h2>
+              <ul className="space-y-2.5">
                 {pkg.excludes.map((exc, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-sm text-slate-600">
-                    <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                  <li key={idx} className="flex items-start gap-2 text-sm text-[#526063]">
+                    <X className="w-4 h-4 text-[#A63A32] shrink-0 mt-0.5" />
                     <span>{exc}</span>
                   </li>
                 ))}
@@ -153,44 +168,49 @@ export function PackageDetailPage() {
           </section>
 
           {/* Meeting Point Detail */}
-          <section className="bg-[#EAF4FC] border border-[#BAE0FC] rounded-2xl p-6">
-            <h2 className="text-base font-bold text-[#0B3B60] flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#0077C8]" />
+          <section className="bg-[#EDF5F4] border border-[#BFDCD9] rounded-2xl p-6">
+            <h2 className="text-base font-bold text-[#153B46] flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-[#2F7774]" />
               <span>Titik Kumpul Spesifik</span>
             </h2>
-            <p className="mt-2 text-sm font-semibold text-[#0B3B60]">{pkg.meetingPoint}</p>
-            <p className="mt-1 text-sm text-slate-700">{pkg.meetingPointDetail}</p>
-            <p className="mt-2 text-xs text-slate-600">
-              Jam temu standar: <span className="font-semibold text-[#0B3B60]">{pkg.startTime}</span>
+            <p className="mt-2 text-sm font-semibold text-[#153B46]">{pkg.meetingPoint}</p>
+            <p className="mt-1 text-sm text-[#202A2C] leading-relaxed">{pkg.meetingPointDetail}</p>
+            <p className="mt-2.5 text-xs text-[#526063]">
+              Jam temu standar:{' '}
+              <span className="font-semibold text-[#153B46]">{pkg.startTime}</span>
             </p>
           </section>
         </div>
 
         {/* Right Sticky Purchase Module */}
         <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
-            <p className="text-xs font-semibold text-slate-500">Rincian Biaya Paket</p>
-            <p className="text-2xl font-bold text-[#0B3B60] tabular-nums mt-1">
+          <div className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#526063]">
+              Rincian Biaya Paket
+            </p>
+            <p className="text-2xl font-bold text-[#153B46] tabular-nums mt-1">
               {formatRupiah(pkg.price)}
-              <span className="text-xs font-normal text-slate-500"> / rombongan</span>
+              <span className="text-xs font-normal text-[#526063]"> / rombongan</span>
             </p>
 
-            <div className="mt-5 pt-4 border-t border-[#E2E8F0] space-y-2.5 text-sm">
-              <div className="flex justify-between text-slate-600">
-                <span>Harga Paket (maks {pkg.maxParticipants} peserta)</span>
-                <span className="font-medium text-[#0B3B60] tabular-nums">
+            <GorgaDivider tone="warm" className="my-4" />
+
+            <div className="space-y-2.5 text-sm">
+              <div className="flex justify-between text-[#526063]">
+                <span>Harga per rombongan (maks. {pkg.maxParticipants} peserta)</span>
+                <span className="font-medium text-[#153B46] tabular-nums">
                   {formatRupiah(pricing.packageSubtotal)}
                 </span>
               </div>
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-[#526063]">
                 <span>Biaya Layanan TobaGuide</span>
-                <span className="font-medium text-[#0B3B60] tabular-nums">
+                <span className="font-medium text-[#153B46] tabular-nums">
                   {formatRupiah(SERVICE_FEE)}
                 </span>
               </div>
-              <div className="pt-2.5 border-t border-[#E2E8F0] flex justify-between font-bold text-[#0B3B60]">
+              <div className="pt-3 border-t border-[#E2D9C8] flex justify-between font-bold text-[#153B46]">
                 <span>Estimasi Total Bayar</span>
-                <span className="text-base text-[#0077C8] tabular-nums">
+                <span className="text-base text-[#2F7774] tabular-nums">
                   {formatRupiah(pricing.total)}
                 </span>
               </div>
@@ -199,30 +219,32 @@ export function PackageDetailPage() {
             <button
               type="button"
               onClick={() => startPackageBooking(pkg.id)}
-              className="mt-6 w-full py-3 px-4 text-sm font-semibold text-white bg-[#0077C8] hover:bg-[#0062A6] rounded-lg transition-colors cursor-pointer"
+              className="mt-6 w-full py-3 px-4 text-sm font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] active:scale-[0.99] rounded-xl transition-all cursor-pointer shadow-sm"
             >
               Pesan Sekarang
             </button>
 
-            <p className="mt-3 text-xs text-slate-500 leading-relaxed">
+            <p className="mt-3 text-xs text-[#526063] leading-relaxed">
               Pembayaran tidak langsung ditagih. Anda baru membayar setelah pemandu mengonfirmasi
               ketersediaan tanggal.
             </p>
           </div>
 
           {guide && (
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
-              <p className="text-xs font-semibold text-slate-500 mb-3">Pemandu Paket Ini</p>
+            <div className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5">
+              <p className="text-xs font-semibold text-[#526063] mb-3">Pemandu Paket Ini</p>
               <div className="flex items-center gap-3">
-                <GuideAvatar name={guide.name} verified size="md" />
+                <GuideAvatar name={guide.name} verified={isGuideVerified} size="md" />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
-                    <h3 className="text-sm font-bold text-[#0B3B60] truncate">{guide.name}</h3>
-                    <BadgeCheck className="w-4 h-4 text-[#0077C8] shrink-0" />
+                    <h3 className="text-sm font-bold text-[#153B46] truncate">{guide.name}</h3>
+                    {isGuideVerified && (
+                      <BadgeCheck className="w-4 h-4 text-[#2F7774] shrink-0" />
+                    )}
                   </div>
-                  <p className="text-xs text-slate-600">{guide.areaLabel}</p>
-                  <p className="text-xs text-slate-600 flex items-center gap-1 mt-0.5 tabular-nums">
-                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                  <p className="text-xs text-[#526063]">{guide.areaLabel}</p>
+                  <p className="text-xs text-[#526063] flex items-center gap-1 mt-0.5 tabular-nums">
+                    <Star className="w-3.5 h-3.5 text-[#B99A62] fill-[#B99A62]" />
                     <span>
                       {guide.rating.toFixed(1)} ({guide.reviewCount} ulasan)
                     </span>
@@ -232,7 +254,7 @@ export function PackageDetailPage() {
               <button
                 type="button"
                 onClick={() => navigate('guide-profile', { guideId: guide.id })}
-                className="mt-4 w-full py-2 px-3 text-xs font-semibold text-[#0B3B60] bg-[#EAF4FC] hover:bg-[#D9ECFA] rounded-lg cursor-pointer"
+                className="mt-4 w-full py-2.5 px-3 text-xs font-semibold text-[#153B46] bg-[#F6F3EC] hover:bg-[#E7DDCC]/75 border border-[#D8CEB8] rounded-xl cursor-pointer transition-colors"
               >
                 Lihat Profil &amp; Jadwal Guide
               </button>

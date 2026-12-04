@@ -7,6 +7,7 @@ import type {
   SearchFilters,
   TourPackage,
 } from '../types';
+import { calculateMarketplaceSettlement } from './pricing';
 
 export const SERVICE_FEE = 5000;
 
@@ -82,7 +83,8 @@ export interface CreateBookingInput {
 export function createBooking(input: CreateBookingInput): Booking {
   const now = input.now ?? new Date();
   const nowIso = now.toISOString();
-  const { packageSubtotal, serviceFee, total } = calculateBookingTotal(input.pkg.price);
+  const settlement = calculateMarketplaceSettlement(input.pkg.price, 0);
+  const { packagePrice: packageSubtotal, serviceFee, totalAmount: total } = settlement;
 
   return {
     id: `bkg-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -102,6 +104,14 @@ export function createBooking(input: CreateBookingInput): Booking {
     packagePrice: packageSubtotal,
     serviceFee,
     totalAmount: total,
+    discountAmount: 0,
+    discountCode: undefined,
+    discountType: null,
+    commissionRate: settlement.commissionRate,
+    platformCommissionAmount: settlement.platformCommissionAmount,
+    guidePayoutAmount: settlement.guidePayoutAmount,
+    platformNetAmount: settlement.platformNetAmount,
+    pricingVersion: 2,
     status: 'Menunggu Konfirmasi Guide',
     createdAt: nowIso,
     updatedAt: nowIso,

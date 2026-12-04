@@ -206,6 +206,7 @@ export function GuideProfilePage() {
                       <span className="text-base font-bold text-[#153B46] tabular-nums">
                         {formatRupiah(pkg.price)}
                       </span>
+                      <span className="ml-1 text-[10px] font-normal text-[#526063]">/ rombongan</span>
                     </div>
                     <button
                       type="button"

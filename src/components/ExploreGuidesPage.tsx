@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BadgeCheck,
   Clock,
@@ -6,12 +6,19 @@ import {
   RotateCcw,
   Route,
   Search,
+  SlidersHorizontal,
   Star,
   Users,
 } from 'lucide-react';
 import { DEFAULT_FILTERS, useApp } from '../context/AppContext';
 import { filterAndSortGuides, formatRupiah, getTodayIso } from '../utils/bookingLogic';
+import {
+  formatDurationLabel,
+  formatPackageDisplayTitle,
+  resolvePackageImageUrl,
+} from '../utils/packageDisplay';
 import { GuideAvatar } from './GuideAvatar';
+import { ImageWithFallback } from './ImageWithFallback';
 
 const LOCATIONS = ['Semua', 'Samosir', 'Tuktuk', 'Tomok', 'Parapat', 'Balige', 'Tele & Sipinsur'];
 const SPECIALTIES = [
@@ -26,30 +33,51 @@ const LANGUAGES = ['Semua', 'Indonesia', 'Inggris', 'Batak'];
 
 export function ExploreGuidesPage() {
   const { state, filters, setFilters, navigate } = useApp();
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const results = filterAndSortGuides(state.guides, state.packages, filters);
 
   const resetFilters = () => setFilters(DEFAULT_FILTERS);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#0B3B60]">
-          Cari Pemandu Wisata Lokal
-        </h1>
-        <p className="mt-1.5 text-sm sm:text-base text-slate-600">
-          Filter berdasarkan area Danau Toba, spesialisasi perjalanan, bahasa, dan rentang harga.
-        </p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#2F7774] mb-1.5">
+            Direktori Pemandu Lokal
+          </p>
+          <h1 className="font-editorial text-2xl sm:text-4xl font-semibold text-[#153B46] tracking-tight">
+            Cari Pemandu Wisata Lokal
+          </h1>
+          <p className="mt-2 text-sm sm:text-base text-[#526063] max-w-2xl">
+            Filter berdasarkan area Danau Toba, spesialisasi perjalanan, bahasa yang dikuasai, dan
+            ketersediaan tanggal.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileFilterOpen((o) => !o)}
+          aria-expanded={mobileFilterOpen}
+          className="lg:hidden inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#153B46] bg-[#FCFBF8] border border-[#D8CEB8] rounded-xl cursor-pointer self-start"
+        >
+          <SlidersHorizontal className="w-4 h-4 text-[#2F7774]" />
+          <span>{mobileFilterOpen ? 'Tutup Filter' : 'Filter Pencarian'}</span>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Filter Sidebar */}
-        <aside className="lg:col-span-4 xl:col-span-3 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#0B3B60]">Filter Pencarian</h2>
+        <aside
+          className={`${
+            mobileFilterOpen ? 'block' : 'hidden'
+          } lg:block lg:col-span-4 xl:col-span-3 bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5 space-y-5 lg:sticky lg:top-24`}
+        >
+          <div className="flex items-center justify-between pb-3 border-b border-[#E2D9C8]">
+            <h2 className="text-base font-bold text-[#153B46]">Filter Pencarian</h2>
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0077C8] hover:text-[#0062A6] cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#2F7774] hover:text-[#153B46] cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -57,31 +85,37 @@ export function ExploreGuidesPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-query" className="block text-xs font-semibold text-[#0B3B60] mb-1.5">
+            <label
+              htmlFor="filter-query"
+              className="block text-xs font-semibold text-[#153B46] mb-1.5"
+            >
               Kata Kunci
             </label>
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#526063] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="filter-query"
                 type="text"
                 placeholder="Nama guide atau destinasi..."
                 value={filters.query}
                 onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
-                className="w-full pl-9 pr-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077C8]"
+                className="w-full pl-9 pr-3 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="filter-location" className="block text-xs font-semibold text-[#0B3B60] mb-1.5">
+            <label
+              htmlFor="filter-location"
+              className="block text-xs font-semibold text-[#153B46] mb-1.5"
+            >
               Lokasi
             </label>
             <select
               id="filter-location"
               value={filters.location}
               onChange={(e) => setFilters((f) => ({ ...f, location: e.target.value }))}
-              className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077C8]"
+              className="w-full px-3 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
             >
               {LOCATIONS.map((loc) => (
                 <option key={loc} value={loc}>
@@ -92,14 +126,17 @@ export function ExploreGuidesPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-specialty" className="block text-xs font-semibold text-[#0B3B60] mb-1.5">
+            <label
+              htmlFor="filter-specialty"
+              className="block text-xs font-semibold text-[#153B46] mb-1.5"
+            >
               Spesialisasi
             </label>
             <select
               id="filter-specialty"
               value={filters.specialty}
               onChange={(e) => setFilters((f) => ({ ...f, specialty: e.target.value }))}
-              className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077C8]"
+              className="w-full px-3 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
             >
               {SPECIALTIES.map((spec) => (
                 <option key={spec} value={spec}>
@@ -110,14 +147,17 @@ export function ExploreGuidesPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-language" className="block text-xs font-semibold text-[#0B3B60] mb-1.5">
+            <label
+              htmlFor="filter-language"
+              className="block text-xs font-semibold text-[#153B46] mb-1.5"
+            >
               Bahasa Dikuasai
             </label>
             <select
               id="filter-language"
               value={filters.language}
               onChange={(e) => setFilters((f) => ({ ...f, language: e.target.value }))}
-              className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077C8]"
+              className="w-full px-3 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
             >
               {LANGUAGES.map((lang) => (
                 <option key={lang} value={lang}>
@@ -128,7 +168,10 @@ export function ExploreGuidesPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-date" className="block text-xs font-semibold text-[#0B3B60] mb-1.5">
+            <label
+              htmlFor="filter-date"
+              className="block text-xs font-semibold text-[#153B46] mb-1.5"
+            >
               Cek Ketersediaan Tanggal
             </label>
             <input
@@ -137,16 +180,16 @@ export function ExploreGuidesPage() {
               min={getTodayIso()}
               value={filters.date}
               onChange={(e) => setFilters((f) => ({ ...f, date: e.target.value }))}
-              className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077C8]"
+              className="w-full px-3 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="filter-price" className="text-xs font-semibold text-[#0B3B60]">
+              <label htmlFor="filter-price" className="text-xs font-semibold text-[#153B46]">
                 Maksimal Harga Paket
               </label>
-              <span className="text-xs font-semibold text-[#0077C8] tabular-nums">
+              <span className="text-xs font-semibold text-[#2F7774] tabular-nums">
                 {formatRupiah(filters.maxPrice)}
               </span>
             </div>
@@ -157,19 +200,20 @@ export function ExploreGuidesPage() {
               max={800000}
               step={25000}
               value={filters.maxPrice}
-              onChange={(e) =>
-                setFilters((f) => ({ ...f, maxPrice: Number(e.target.value) }))
-              }
-              className="w-full accent-[#0077C8]"
+              onChange={(e) => setFilters((f) => ({ ...f, maxPrice: Number(e.target.value) }))}
+              className="w-full accent-[#2F7774]"
             />
-            <div className="flex justify-between text-[11px] text-slate-400 tabular-nums mt-1">
+            <div className="flex justify-between text-[11px] text-[#526063] tabular-nums mt-1">
               <span>Rp 300rb</span>
               <span>Rp 800rb</span>
             </div>
           </div>
 
           <div>
-            <label htmlFor="filter-sort" className="block text-xs font-semibold text-[#0B3B60] mb-1.5">
+            <label
+              htmlFor="filter-sort"
+              className="block text-xs font-semibold text-[#153B46] mb-1.5"
+            >
               Urutkan Hasil
             </label>
             <select
@@ -181,7 +225,7 @@ export function ExploreGuidesPage() {
                   sortBy: e.target.value as typeof filters.sortBy,
                 }))
               }
-              className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077C8]"
+              className="w-full px-3 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
             >
               <option value="rating">Rating Tertinggi</option>
               <option value="price_asc">Harga Terendah</option>
@@ -192,10 +236,10 @@ export function ExploreGuidesPage() {
 
         {/* Guide Results */}
         <div className="lg:col-span-8 xl:col-span-9 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E2E8F0] rounded-xl px-5 py-3.5">
-            <p className="text-sm text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl px-5 py-3.5">
+            <p className="text-sm text-[#526063]">
               Menampilkan{' '}
-              <span className="font-bold text-[#0B3B60] tabular-nums">{results.length}</span>{' '}
+              <span className="font-bold text-[#153B46] tabular-nums">{results.length}</span>{' '}
               pemandu lokal terverifikasi
               {filters.location !== 'Semua' && ` di ${filters.location}`}
               {filters.date && ` tersedia pada ${filters.date}`}
@@ -203,17 +247,17 @@ export function ExploreGuidesPage() {
           </div>
 
           {results.length === 0 ? (
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-10 text-center">
-              <p className="text-base font-semibold text-[#0B3B60]">
+            <div className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-10 text-center">
+              <p className="font-editorial text-lg font-semibold text-[#153B46]">
                 Tidak ada pemandu yang sesuai dengan kombinasi filter Anda.
               </p>
-              <p className="mt-1.5 text-sm text-slate-600">
+              <p className="mt-1.5 text-sm text-[#526063]">
                 Coba naikkan batas harga maksimal, ubah lokasi, atau kosongkan tanggal pencarian.
               </p>
               <button
                 type="button"
                 onClick={resetFilters}
-                className="mt-4 px-4 py-2 text-sm font-semibold text-white bg-[#0077C8] hover:bg-[#0062A6] rounded-lg cursor-pointer"
+                className="mt-5 px-5 py-2.5 text-sm font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] rounded-xl cursor-pointer transition-colors"
               >
                 Reset Semua Filter
               </button>
@@ -222,82 +266,101 @@ export function ExploreGuidesPage() {
             <div className="space-y-4">
               {results.map(({ guide, packages, lowestPrice }) => {
                 const featuredPkg = packages[0];
+                const isVerified = guide.verificationStatus === 'Terverifikasi';
                 return (
                   <article
                     key={guide.id}
-                    className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 hover:shadow-md transition-shadow"
+                    className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5 sm:p-6 hover:border-[#2F7774]/45 hover:shadow-md transition-all"
                   >
                     <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
                       <div className="flex items-start gap-4 flex-1 min-w-0">
-                        <GuideAvatar name={guide.name} verified size="lg" />
+                        <GuideAvatar name={guide.name} verified={isVerified} size="lg" />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="text-lg font-bold text-[#0B3B60]">{guide.name}</h2>
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0077C8]">
-                              <BadgeCheck className="w-4 h-4" />
-                              <span>Terverifikasi</span>
-                            </span>
+                            <h2 className="text-lg font-bold text-[#153B46]">{guide.name}</h2>
+                            {isVerified && (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2F7774]">
+                                <BadgeCheck className="w-4 h-4" />
+                                <span>Terverifikasi</span>
+                              </span>
+                            )}
                           </div>
 
-                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#526063]">
                             <span className="inline-flex items-center gap-1">
-                              <MapPin className="w-3.5 h-3.5 text-[#0077C8]" />
+                              <MapPin className="w-3.5 h-3.5 text-[#B96D52]" />
                               {guide.areaLabel}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span className="inline-flex items-center gap-1 font-semibold text-[#0B3B60] tabular-nums">
-                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                            <span className="inline-flex items-center gap-1 font-semibold text-[#153B46] tabular-nums">
+                              <Star className="w-3.5 h-3.5 text-[#B99A62] fill-[#B99A62]" />
                               {guide.rating.toFixed(1)} ({guide.reviewCount} ulasan)
                             </span>
                             <span aria-hidden="true">·</span>
                             <span>Bahasa: {guide.languages.join(', ')}</span>
                           </div>
 
-                          <p className="mt-2.5 text-sm text-slate-600 line-clamp-2">
+                          <p className="mt-2.5 text-sm text-[#202A2C] line-clamp-2 leading-relaxed">
                             {guide.bio}
                           </p>
 
-                          <p className="mt-2.5 text-xs text-slate-500">
-                            Spesialisasi: {guide.specialties.join(' · ')}
+                          <p className="mt-2 text-xs text-[#526063]">
+                            <span className="font-semibold text-[#153B46]">Spesialisasi:</span>{' '}
+                            {guide.specialties.join(' · ')}
                           </p>
 
-                          {/* Featured Package Snapshot */}
+                          {/* Featured Package Snapshot with Real Thumbnail */}
                           {featuredPkg && (
-                            <div className="mt-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-semibold text-[#0B3B60]">
-                                  Paket Unggulan: {featuredPkg.title}
-                                </span>
-                                <span className="text-xs font-bold text-[#0077C8] tabular-nums">
-                                  {formatRupiah(featuredPkg.price)}
-                                </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigate('package-detail', { packageId: featuredPkg.id })
+                              }
+                              className="mt-4 w-full text-left bg-[#F6F3EC] hover:bg-[#EDE6D6]/80 border border-[#E2D9C8] rounded-xl p-3 flex items-center gap-3.5 transition-colors cursor-pointer group"
+                            >
+                              <div className="w-20 h-16 rounded-lg overflow-hidden bg-[#EDE6D6] shrink-0">
+                                <ImageWithFallback
+                                  src={resolvePackageImageUrl(featuredPkg)}
+                                  alt={formatPackageDisplayTitle(featuredPkg)}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
                               </div>
-                              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
-                                <span className="inline-flex items-center gap-1">
-                                  <Clock className="w-3.5 h-3.5 text-slate-400" />
-                                  {featuredPkg.durationHours} jam
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Route className="w-3.5 h-3.5 text-slate-400" />
-                                  {featuredPkg.distanceKm} km
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Users className="w-3.5 h-3.5 text-slate-400" />
-                                  Maks {featuredPkg.maxParticipants} peserta
-                                </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-[#153B46] truncate">
+                                    Paket Unggulan: {formatPackageDisplayTitle(featuredPkg)}
+                                  </span>
+                                  <span className="text-xs font-bold text-[#2F7774] tabular-nums shrink-0">
+                                    {formatRupiah(featuredPkg.price)}
+                                  </span>
+                                </div>
+                                <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#526063] tabular-nums">
+                                  <span className="inline-flex items-center gap-1">
+                                    <Clock className="w-3.5 h-3.5 text-[#2F7774]" />
+                                    {formatDurationLabel(featuredPkg.durationHours)}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <Route className="w-3.5 h-3.5 text-[#2F7774]" />
+                                    {featuredPkg.distanceKm} km
+                                  </span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <Users className="w-3.5 h-3.5 text-[#2F7774]" />
+                                    Maks {featuredPkg.maxParticipants} peserta
+                                  </span>
+                                </div>
                               </div>
-                            </div>
+                            </button>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-start gap-3 md:w-48 shrink-0 border-t md:border-t-0 md:border-l border-[#E2E8F0] pt-4 md:pt-0 md:pl-6">
+                      <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-start gap-3 md:w-48 shrink-0 border-t md:border-t-0 md:border-l border-[#E2D9C8] pt-4 md:pt-0 md:pl-6">
                         <div className="md:text-right">
-                          <span className="text-xs text-slate-500 block">Harga mulai</span>
-                          <span className="text-xl font-bold text-[#0B3B60] tabular-nums">
+                          <span className="text-xs text-[#526063] block">Harga mulai / rombongan</span>
+                          <span className="text-xl font-bold text-[#153B46] tabular-nums">
                             {formatRupiah(lowestPrice)}
                           </span>
-                          <span className="text-[11px] text-slate-500 block">
+                          <span className="text-[11px] text-[#526063] block">
                             + Biaya layanan Rp 5.000
                           </span>
                         </div>
@@ -305,7 +368,7 @@ export function ExploreGuidesPage() {
                           <button
                             type="button"
                             onClick={() => navigate('guide-profile', { guideId: guide.id })}
-                            className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#0B3B60] bg-[#EAF4FC] hover:bg-[#D9ECFA] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                            className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#153B46] bg-[#F6F3EC] hover:bg-[#E7DDCC]/80 border border-[#D8CEB8] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                           >
                             Lihat Profil
                           </button>
@@ -315,7 +378,7 @@ export function ExploreGuidesPage() {
                               onClick={() =>
                                 navigate('package-detail', { packageId: featuredPkg.id })
                               }
-                              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#0077C8] hover:bg-[#0062A6] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                              className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#FCFBF8] bg-[#2F7774] hover:bg-[#245F5C] active:scale-[0.99] rounded-xl transition-all whitespace-nowrap cursor-pointer"
                             >
                               Pilih Paket
                             </button>

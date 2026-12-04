@@ -125,6 +125,14 @@ export interface Booking {
   packagePrice: number;
   serviceFee: number;
   totalAmount: number;
+  discountAmount?: number;
+  discountCode?: string;
+  discountType?: 'loyalty' | 'campaign' | null;
+  commissionRate?: number | null;
+  platformCommissionAmount?: number | null;
+  guidePayoutAmount?: number | null;
+  platformNetAmount?: number | null;
+  pricingVersion?: number;
   status: BookingStatus;
   rejectionReason?: string;
   revisionNote?: string;
@@ -133,6 +141,22 @@ export interface Booking {
   ticketQrToken?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+
+export interface BookingPriceQuote {
+  packagePrice: number;
+  serviceFee: number;
+  discountAmount: number;
+  discountCode: string | null;
+  discountName: string | null;
+  discountType: 'loyalty' | 'campaign' | null;
+  commissionRate: number;
+  platformCommissionAmount: number;
+  guidePayoutAmount: number;
+  platformNetAmount: number;
+  totalAmount: number;
+  message: string;
 }
 
 export interface Review {

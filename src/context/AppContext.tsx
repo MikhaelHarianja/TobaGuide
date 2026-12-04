@@ -3,6 +3,7 @@ import type {
   AppPage,
   AppState,
   Booking,
+  BookingPriceQuote,
   GuideProfile,
   PaymentMethod,
   Review,
@@ -11,6 +12,26 @@ import type {
   UserAccount,
 } from '../types';
 import { requireSupabase, supabase } from '../lib/supabase';
+import {
+  demoCreateBooking,
+  demoLogin,
+  demoRegisterGuide,
+  demoRegisterTourist,
+  demoSubmitReview,
+  demoTransitionBooking,
+  fileToDataUrl,
+  loadDemoSessionUserId,
+  loadDemoState,
+  saveDemoSessionUserId,
+  saveDemoState,
+} from '../lib/demoStore';
+import { calculateMarketplaceSettlement } from '../utils/pricing';
+import {
+  ADDITIONAL_GUIDES,
+  ADDITIONAL_PACKAGES,
+  ADDITIONAL_REVIEWS,
+  mergeMissingById,
+} from '../data/additionalGuides';
 
 const EMPTY_APP_STATE: AppState = { users: [], guides: [], packages: [], bookings: [], reviews: [] };
 
@@ -54,7 +75,8 @@ interface AppContextValue {
     languages: GuideProfile['languages']; documentName: string;
   }) => Promise<ActionResult>;
   startPackageBooking: (packageId: string) => void;
-  createBooking: (input: { packageId: string; travelDate: string; participants: number; touristName: string; touristPhone: string; notes: string }) => Promise<ActionResult<Booking>>;
+  quoteBookingPrice: (packageId: string, promoCode?: string) => Promise<BookingPriceQuote>;
+  createBooking: (input: { packageId: string; travelDate: string; participants: number; touristName: string; touristPhone: string; notes: string; promoCode?: string }) => Promise<ActionResult<Booking>>;
   acceptBooking: (bookingId: string) => Promise<ActionResult>;
   rejectBooking: (bookingId: string, reason: string) => Promise<ActionResult>;
   submitPaymentProof: (bookingId: string, method: PaymentMethod, fileName: string, file: File, senderName: string) => Promise<ActionResult>;
@@ -152,6 +174,14 @@ const mapBooking = (row: any, payment?: any, signedUrl?: string): Booking => ({
   packagePrice: Number(row.package_price),
   serviceFee: Number(row.service_fee),
   totalAmount: Number(row.total_amount),
+  discountAmount: Number(row.discount_amount ?? 0),
+  discountCode: row.discount_code ?? undefined,
+  discountType: row.discount_type ?? null,
+  commissionRate: row.commission_rate == null ? null : Number(row.commission_rate),
+  platformCommissionAmount: row.platform_commission_amount == null ? null : Number(row.platform_commission_amount),
+  guidePayoutAmount: row.guide_payout_amount == null ? null : Number(row.guide_payout_amount),
+  platformNetAmount: row.platform_net_amount == null ? null : Number(row.platform_net_amount),
+  pricingVersion: Number(row.pricing_version ?? 1),
   status: row.status,
   rejectionReason: row.rejection_reason ?? undefined,
   revisionNote: row.revision_note ?? undefined,
@@ -182,8 +212,8 @@ const mapReview = (row: any): Review => ({
 });
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<AppState>(EMPTY_APP_STATE);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [state, setState] = useState<AppState>(() => (supabase ? EMPTY_APP_STATE : loadDemoState()));
+  const [currentUserId, setCurrentUserId] = useState<string | null>(() => (supabase ? null : loadDemoSessionUserId()));
   const [page, setPage] = useState<AppPage>(() => (window.location.search.includes('code=') || /type=(invite|recovery)/.test(window.location.hash) ? 'auth' : 'home'));
   const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
   const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
@@ -192,7 +222,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authTab, setAuthTab] = useState<'login' | 'register' | 'register-guide'>('login');
   const [dashboardTab, setDashboardTab] = useState('overview');
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(Boolean(supabase));
   const [toast, setToast] = useState<{ id: number; type: 'success' | 'error' | 'info'; message: string } | null>(null);
 
   const currentUser = useMemo(
@@ -230,12 +260,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const guideMap = new Map<string, GuideProfile>();
     for (const row of publicGuideResult.data ?? []) guideMap.set(row.id, mapGuide(row));
     for (const row of privateGuideResult.data ?? []) guideMap.set(row.id, mapGuide(row));
-    const guides = Array.from(guideMap.values());
+    const remoteGuides = Array.from(guideMap.values());
+    const catalogExtras = ADDITIONAL_GUIDES.map((g) => ({
+      ...g,
+      userId: '',
+      isDemo: true,
+      isBookable: false,
+    }));
+    const guides = mergeMissingById(remoteGuides, catalogExtras);
     const guideByUser = new Map<string, string>();
     for (const guide of guides) if (guide.userId) guideByUser.set(guide.userId, guide.id);
     const users = (profileResult.data ?? []).map((row: any) => mapUser(row, guideByUser.get(row.id)));
-    const packageRows = (packageResult.data ?? []).map(mapPackage);
-    const reviewRows = (reviewResult.data ?? []).map(mapReview);
+    const packageRows = mergeMissingById((packageResult.data ?? []).map(mapPackage), ADDITIONAL_PACKAGES);
+    const reviewRows = mergeMissingById((reviewResult.data ?? []).map(mapReview), ADDITIONAL_REVIEWS);
     const paymentRows = paymentResult.data ?? [];
     const bookings = await Promise.all((bookingResult.data ?? []).map(async (row: any) => {
       const payment = paymentRows.find((p: any) => p.booking_id === row.id);
@@ -251,7 +288,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshData = useCallback(async () => {
-    if (!supabase) return;
+    if (!supabase) {
+      setState(loadDemoState());
+      setCurrentUserId(loadDemoSessionUserId());
+      return;
+    }
     try {
       const nextState = await loadRemoteState();
       setState(nextState);
@@ -265,8 +306,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!supabase) {
+      setState(loadDemoState());
+      setCurrentUserId(loadDemoSessionUserId());
       setIsLoading(false);
-      showToast('Konfigurasi Supabase belum diisi. Lengkapi file .env.local sebelum menjalankan aplikasi.', 'error');
       return;
     }
     let active = true;
@@ -334,6 +376,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const loginWithEmail = async (email: string, password: string): Promise<ActionResult> => {
+    if (!supabase) {
+      const res = demoLogin(email, password);
+      if (res.error || !res.user) {
+        return { ok: false, error: res.error ?? 'Gagal masuk.' };
+      }
+      setState(loadDemoState());
+      setCurrentUserId(res.user.id);
+      routeAfterAuth(res.user);
+      return { ok: true };
+    }
     try {
       const client = requireSupabase();
       const { data, error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
@@ -352,9 +404,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const requestPasswordReset = async (email: string): Promise<ActionResult> => {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) return { ok: false, error: 'Masukkan email akun terlebih dahulu.' };
+    if (!supabase) {
+      showToast('Jika email terdaftar, tautan pemulihan kata sandi akan dikirim (mode lokal demo).', 'info');
+      return { ok: true };
+    }
     try {
-      const normalizedEmail = email.trim().toLowerCase();
-      if (!normalizedEmail) throw new Error('Masukkan email akun terlebih dahulu.');
       const { error } = await requireSupabase().auth.resetPasswordForEmail(normalizedEmail, {
         redirectTo: window.location.origin,
       });
@@ -368,6 +424,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    if (!supabase) {
+      saveDemoSessionUserId(null);
+      setCurrentUserId(null);
+      setPendingBookingPackageId(null);
+      setPage('home');
+      showToast('Anda telah keluar dari akun.', 'info');
+      return;
+    }
     try {
       const client = requireSupabase();
       const { error } = await client.auth.signOut();
@@ -406,18 +470,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const registerTourist = (input: { name: string; email: string; phone: string; password: string }) =>
-    signUp({ ...input, role: 'wisatawan', metadata: { city: 'Indonesia' } });
+  const registerTourist = async (input: { name: string; email: string; phone: string; password: string }) => {
+    if (!supabase) {
+      const res = demoRegisterTourist(input);
+      if (res.error || !res.user) return { ok: false, error: res.error ?? 'Pendaftaran gagal.' };
+      setState(res.state);
+      setCurrentUserId(res.user.id);
+      routeAfterAuth(res.user);
+      return { ok: true };
+    }
+    return signUp({ ...input, role: 'wisatawan', metadata: { city: 'Indonesia' } });
+  };
 
-  const registerGuideApplicant = (input: {
+  const registerGuideApplicant = async (input: {
     name: string; email: string; phone: string; password: string; location: GuideProfile['location'];
     bio: string; certification: string; specialties: GuideProfile['specialties'];
     languages: GuideProfile['languages']; documentName: string;
-  }) => signUp({ ...input, role: 'guide', metadata: {
-    location: input.location, area_label: input.location, bio: input.bio,
-    certification: input.certification, specialties: input.specialties,
-    languages: input.languages, document_name: input.documentName, experience_years: 0,
-  } });
+  }) => {
+    if (!supabase) {
+      const res = demoRegisterGuide(input);
+      if (res.error || !res.user) return { ok: false, error: res.error ?? 'Pendaftaran gagal.' };
+      setState(res.state);
+      setCurrentUserId(res.user.id);
+      routeAfterAuth(res.user);
+      return { ok: true };
+    }
+    return signUp({ ...input, role: 'guide', metadata: {
+      location: input.location, area_label: input.location, bio: input.bio,
+      certification: input.certification, specialties: input.specialties,
+      languages: input.languages, document_name: input.documentName, experience_years: 0,
+    } });
+  };
 
   const startPackageBooking = (packageId: string) => {
     setSelectedPackageId(packageId); setSelectedBookingId(null);
@@ -445,13 +528,66 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const createBooking = async (input: { packageId: string; travelDate: string; participants: number; touristName: string; touristPhone: string; notes: string }): Promise<ActionResult<Booking>> => {
+  const quoteBookingPrice = useCallback(async (packageId: string, promoCode?: string): Promise<BookingPriceQuote> => {
+    if (!supabase) {
+      if (promoCode?.trim()) throw new Error('Kode campaign memerlukan koneksi Supabase.');
+      const localPackage = state.packages.find((item) => item.id === packageId);
+      if (!localPackage) throw new Error('Paket wisata tidak ditemukan.');
+      const fallback = calculateMarketplaceSettlement(localPackage.price, 0);
+      return { ...fallback, discountCode: null, discountName: null, discountType: null, message: 'Mode demonstrasi lokal: harga normal tanpa voucher.' };
+    }
+    const { data, error } = await requireSupabase().rpc('quote_booking_price', {
+      p_package_id: packageId,
+      p_promo_code: promoCode?.trim() || null,
+    });
+    if (error) throw error;
+    const row = data as Record<string, unknown>;
+    return {
+      packagePrice: Number(row.package_price ?? 0),
+      serviceFee: Number(row.service_fee ?? 5000),
+      discountAmount: Number(row.discount_amount ?? 0),
+      discountCode: row.discount_code ? String(row.discount_code) : null,
+      discountName: row.discount_name ? String(row.discount_name) : null,
+      discountType: row.discount_type === 'loyalty' || row.discount_type === 'campaign' ? row.discount_type : null,
+      commissionRate: Number(row.commission_rate ?? 12),
+      platformCommissionAmount: Number(row.platform_commission_amount ?? 0),
+      guidePayoutAmount: Number(row.guide_payout_amount ?? 0),
+      platformNetAmount: Number(row.platform_net_amount ?? 0),
+      totalAmount: Number(row.total_amount ?? 0),
+      message: String(row.message ?? 'Harga berhasil dihitung.'),
+    };
+  }, [state.packages]);
+
+  const createBooking = async (input: { packageId: string; travelDate: string; participants: number; touristName: string; touristPhone: string; notes: string; promoCode?: string }): Promise<ActionResult<Booking>> => {
+    if (!supabase) {
+      if (input.promoCode?.trim()) {
+        const error = 'Kode promo hanya dapat divalidasi saat Supabase terhubung.';
+        showToast(error, 'error');
+        return { ok: false, error };
+      }
+      if (!currentUser || currentUser.role !== 'wisatawan') {
+        const error = 'Masuk sebagai wisatawan untuk membuat pemesanan.';
+        showToast(error, 'error');
+        return { ok: false, error };
+      }
+      const res = demoCreateBooking(currentUser, input);
+      if (res.error || !res.booking) {
+        const msg = res.error ?? 'Pemesanan gagal dibuat.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+      setState(res.state);
+      setSelectedBookingId(res.booking.id);
+      showToast(`Permintaan pemesanan ${res.booking.code} dikirim ke pemandu!`);
+      return { ok: true, booking: res.booking };
+    }
     try {
       if (!currentUser || currentUser.role !== 'wisatawan') throw new Error('Masuk sebagai wisatawan untuk membuat pemesanan.');
       const client = requireSupabase();
-      const { data, error } = await client.rpc('create_booking', {
+      const { data, error } = await client.rpc('create_booking_with_pricing', {
         p_package_id: input.packageId, p_travel_date: input.travelDate, p_participants: input.participants,
         p_notes: input.notes, p_tourist_name: input.touristName, p_tourist_phone: input.touristPhone,
+        p_promo_code: input.promoCode?.trim() || null,
       });
       if (error) throw error;
       const booking = mapBooking(Array.isArray(data) ? data[0] : data);
@@ -465,10 +601,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const acceptBooking = (bookingId: string) => runRpc('guide_respond_to_booking', { p_booking_id: bookingId, p_accept: true, p_reason: null }, 'Pesanan diterima! Menunggu pembayaran dari wisatawan.');
-  const rejectBooking = (bookingId: string, reason: string) => runRpc('guide_respond_to_booking', { p_booking_id: bookingId, p_accept: false, p_reason: reason }, 'Pesanan ditolak dan alasannya tercatat.', 'info');
+  const runDemoBookingTransition = (
+    bookingId: string,
+    action: Parameters<typeof demoTransitionBooking>[1],
+    successMessage: string,
+    successType: 'success' | 'info' = 'success'
+  ): ActionResult => {
+    const res = demoTransitionBooking(bookingId, action);
+    if (res.error) {
+      showToast(res.error, 'error');
+      return { ok: false, error: res.error };
+    }
+    setState(res.state);
+    showToast(successMessage, successType);
+    return { ok: true };
+  };
+
+  const acceptBooking = async (bookingId: string) => {
+    if (!supabase) return runDemoBookingTransition(bookingId, { type: 'accept' }, 'Pesanan diterima! Menunggu pembayaran dari wisatawan.');
+    return runRpc('guide_respond_to_booking', { p_booking_id: bookingId, p_accept: true, p_reason: null }, 'Pesanan diterima! Menunggu pembayaran dari wisatawan.');
+  };
+
+  const rejectBooking = async (bookingId: string, reason: string) => {
+    if (!supabase) return runDemoBookingTransition(bookingId, { type: 'reject', reason }, 'Pesanan ditolak dan alasannya tercatat.', 'info');
+    return runRpc('guide_respond_to_booking', { p_booking_id: bookingId, p_accept: false, p_reason: reason }, 'Pesanan ditolak dan alasannya tercatat.', 'info');
+  };
 
   const submitPaymentProof = async (bookingId: string, method: PaymentMethod, fileName: string, file: File, senderName: string): Promise<ActionResult> => {
+    if (!supabase) {
+      try {
+        if (!currentUser) throw new Error('Silakan login terlebih dahulu.');
+        const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+        if (!allowed.includes(file.type)) throw new Error('Format bukti pembayaran harus JPG, PNG, WEBP, atau PDF.');
+        if (file.size > 5 * 1024 * 1024) throw new Error('Ukuran bukti pembayaran maksimal 5 MB.');
+        const fileDataUrl = await fileToDataUrl(file);
+        return runDemoBookingTransition(
+          bookingId,
+          { type: 'payment', method, fileName, fileDataUrl, senderName },
+          'Bukti pembayaran berhasil dikirim dan menunggu verifikasi Admin.'
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Gagal mengunggah bukti pembayaran.';
+        showToast(message, 'error');
+        return { ok: false, error: message };
+      }
+    }
     let storagePath = '';
     try {
       const client = requireSupabase();
@@ -493,13 +670,63 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const verifyPaymentLunas = (bookingId: string) => runRpc('admin_review_booking_payment', { p_booking_id: bookingId, p_approve: true, p_note: null }, 'Pembayaran diverifikasi lunas. Tiket digital telah diterbitkan.');
-  const requestPaymentRevision = (bookingId: string, note: string) => runRpc('admin_review_booking_payment', { p_booking_id: bookingId, p_approve: false, p_note: note }, 'Permintaan revisi bukti pembayaran dikirim.', 'info');
-  const cancelBooking = (bookingId: string, reason?: string) => runRpc('cancel_booking', { p_booking_id: bookingId, p_reason: reason ?? 'Dibatalkan oleh wisatawan' }, 'Pesanan telah dibatalkan.', 'info');
-  const completeTrip = (bookingId: string) => runRpc('complete_booking_trip', { p_booking_id: bookingId }, 'Perjalanan ditandai selesai. Wisatawan kini dapat memberikan ulasan.');
-  const submitReview = (bookingId: string, rating: number, comment: string) => runRpc('submit_booking_review', { p_booking_id: bookingId, p_rating: rating, p_comment: comment }, 'Terima kasih! Ulasan Anda telah dipublikasikan.');
+  const verifyPaymentLunas = async (bookingId: string) => {
+    if (!supabase) return runDemoBookingTransition(bookingId, { type: 'verify' }, 'Pembayaran diverifikasi lunas. Tiket digital telah diterbitkan.');
+    return runRpc('admin_review_booking_payment', { p_booking_id: bookingId, p_approve: true, p_note: null }, 'Pembayaran diverifikasi lunas. Tiket digital telah diterbitkan.');
+  };
+
+  const requestPaymentRevision = async (bookingId: string, note: string) => {
+    if (!supabase) return runDemoBookingTransition(bookingId, { type: 'revision', note }, 'Permintaan revisi bukti pembayaran dikirim.', 'info');
+    return runRpc('admin_review_booking_payment', { p_booking_id: bookingId, p_approve: false, p_note: note }, 'Permintaan revisi bukti pembayaran dikirim.', 'info');
+  };
+
+  const cancelBooking = async (bookingId: string, reason?: string) => {
+    if (!supabase) return runDemoBookingTransition(bookingId, { type: 'cancel', reason: reason ?? 'Dibatalkan oleh wisatawan' }, 'Pesanan telah dibatalkan.', 'info');
+    return runRpc('cancel_booking', { p_booking_id: bookingId, p_reason: reason ?? 'Dibatalkan oleh wisatawan' }, 'Pesanan telah dibatalkan.', 'info');
+  };
+
+  const completeTrip = async (bookingId: string) => {
+    if (!supabase) return runDemoBookingTransition(bookingId, { type: 'complete' }, 'Perjalanan ditandai selesai. Wisatawan kini dapat memberikan ulasan.');
+    return runRpc('complete_booking_trip', { p_booking_id: bookingId }, 'Perjalanan ditandai selesai. Wisatawan kini dapat memberikan ulasan.');
+  };
+
+  const submitReview = async (bookingId: string, rating: number, comment: string) => {
+    if (!supabase) {
+      if (!currentUser) {
+        showToast('Silakan masuk terlebih dahulu.', 'error');
+        return { ok: false, error: 'Silakan masuk terlebih dahulu.' };
+      }
+      const res = demoSubmitReview(currentUser, bookingId, rating, comment);
+      if (res.error) {
+        showToast(res.error, 'error');
+        return { ok: false, error: res.error };
+      }
+      setState(res.state);
+      showToast('Terima kasih! Ulasan Anda telah dipublikasikan.');
+      return { ok: true };
+    }
+    return runRpc('submit_booking_review', { p_booking_id: bookingId, p_rating: rating, p_comment: comment }, 'Terima kasih! Ulasan Anda telah dipublikasikan.');
+  };
 
   const toggleGuideUnavailableDate = async (guideId: string, dateStr: string): Promise<ActionResult> => {
+    if (!supabase) {
+      const current = loadDemoState();
+      const guide = current.guides.find((item) => item.id === guideId);
+      if (!guide) {
+        showToast('Profil Guide tidak ditemukan.', 'error');
+        return { ok: false, error: 'Profil Guide tidak ditemukan.' };
+      }
+      const nextDates = guide.unavailableDates.includes(dateStr)
+        ? guide.unavailableDates.filter((date) => date !== dateStr)
+        : [...guide.unavailableDates, dateStr].sort();
+      const nextState: AppState = {
+        ...current,
+        guides: current.guides.map((g) => (g.id === guideId ? { ...g, unavailableDates: nextDates } : g)),
+      };
+      saveDemoState(nextState);
+      setState(nextState);
+      return { ok: true };
+    }
     try {
       const guide = state.guides.find((item) => item.id === guideId);
       if (!guide) throw new Error('Profil Guide tidak ditemukan.');
@@ -516,6 +743,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const saveGuideProfile = async (guideId: string, updates: GuideEditableFields): Promise<ActionResult> => {
+    if (!supabase) {
+      const current = loadDemoState();
+      const nextState: AppState = {
+        ...current,
+        guides: current.guides.map((g) => (g.id === guideId ? { ...g, ...updates } : g)),
+        users: current.users.map((u) => (u.id === currentUserId ? { ...u, name: updates.name, phone: updates.phone } : u)),
+      };
+      saveDemoState(nextState);
+      setState(nextState);
+      showToast('Profil pemandu berhasil diperbarui.');
+      return { ok: true };
+    }
     try {
       const client = requireSupabase();
       const { error: guideError } = await client.from('guide_profiles').update({
@@ -533,6 +772,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const upsertPackage = async (guideId: string, pkgData: Omit<TourPackage, 'id' | 'guideId'>, existingId?: string): Promise<ActionResult> => {
+    if (!supabase) {
+      const current = loadDemoState();
+      const nextPackages = existingId
+        ? current.packages.map((p) => (p.id === existingId ? { ...p, ...pkgData } : p))
+        : [{ id: `pkg-${Date.now()}`, guideId, ...pkgData }, ...current.packages];
+      const nextState: AppState = { ...current, packages: nextPackages };
+      saveDemoState(nextState);
+      setState(nextState);
+      showToast(existingId ? 'Paket wisata berhasil diperbarui.' : 'Paket wisata berhasil ditambahkan.');
+      return { ok: true };
+    }
     try {
       const client = requireSupabase();
       const payload = {
@@ -555,6 +805,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deletePackage = async (packageId: string): Promise<ActionResult> => {
+    if (!supabase) {
+      const current = loadDemoState();
+      const nextState: AppState = {
+        ...current,
+        packages: current.packages.filter((p) => p.id !== packageId),
+      };
+      saveDemoState(nextState);
+      setState(nextState);
+      showToast('Paket wisata telah dihapus.', 'info');
+      return { ok: true };
+    }
     try {
       const { error } = await requireSupabase().from('tour_packages').delete().eq('id', packageId);
       if (error) throw error;
@@ -565,10 +826,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const approveGuideApplicant = (guideId: string) => runRpc('admin_set_guide_verification', { p_guide_id: guideId, p_approve: true, p_reason: null }, 'Pemandu berhasil diverifikasi.');
-  const rejectGuideApplicant = (guideId: string, reason: string) => runRpc('admin_set_guide_verification', { p_guide_id: guideId, p_approve: false, p_reason: reason }, 'Pendaftaran pemandu ditolak.', 'info');
+  const approveGuideApplicant = async (guideId: string) => {
+    if (!supabase) {
+      const current = loadDemoState();
+      const nextState: AppState = {
+        ...current,
+        guides: current.guides.map((g) =>
+          g.id === guideId
+            ? { ...g, verificationStatus: 'Terverifikasi', isBookable: true, rejectionReason: undefined }
+            : g
+        ),
+      };
+      saveDemoState(nextState);
+      setState(nextState);
+      showToast('Pemandu berhasil diverifikasi.');
+      return { ok: true };
+    }
+    return runRpc('admin_set_guide_verification', { p_guide_id: guideId, p_approve: true, p_reason: null }, 'Pemandu berhasil diverifikasi.');
+  };
+
+  const rejectGuideApplicant = async (guideId: string, reason: string) => {
+    if (!supabase) {
+      const current = loadDemoState();
+      const nextState: AppState = {
+        ...current,
+        guides: current.guides.map((g) =>
+          g.id === guideId
+            ? { ...g, verificationStatus: 'Ditolak', isBookable: false, rejectionReason: reason.trim() }
+            : g
+        ),
+      };
+      saveDemoState(nextState);
+      setState(nextState);
+      showToast('Pendaftaran pemandu ditolak.', 'info');
+      return { ok: true };
+    }
+    return runRpc('admin_set_guide_verification', { p_guide_id: guideId, p_approve: false, p_reason: reason }, 'Pendaftaran pemandu ditolak.', 'info');
+  };
 
   const updateTouristProfile = async (userId: string, updates: { name: string; phone: string; city: string }): Promise<ActionResult> => {
+    if (!supabase) {
+      const current = loadDemoState();
+      const nextState: AppState = {
+        ...current,
+        users: current.users.map((u) => (u.id === userId ? { ...u, ...updates } : u)),
+      };
+      saveDemoState(nextState);
+      setState(nextState);
+      showToast('Profil akun berhasil disimpan.');
+      return { ok: true };
+    }
     try {
       const { error } = await requireSupabase().from('profiles').update({ full_name: updates.name, phone: updates.phone, city: updates.city }).eq('id', userId);
       if (error) throw error;
@@ -580,6 +887,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const completePasswordSetup = async (password: string): Promise<ActionResult> => {
+    if (!supabase) {
+      setAuthTab('login');
+      setPage('auth');
+      showToast('Kata sandi berhasil dibuat. Silakan login menggunakan kata sandi baru.');
+      return { ok: true };
+    }
     try {
       const client = requireSupabase();
       const { error } = await client.auth.updateUser({ password });
@@ -602,7 +915,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       state, currentUser, page, selectedGuideId, selectedPackageId, selectedBookingId,
       pendingBookingPackageId, authTab, dashboardTab, filters, toast, isLoading,
       setFilters, navigate, showToast, clearToast, refreshData, loginWithEmail, requestPasswordReset, logout,
-      registerTourist, registerGuideApplicant, startPackageBooking, createBooking,
+      registerTourist, registerGuideApplicant, startPackageBooking, quoteBookingPrice, createBooking,
       acceptBooking, rejectBooking, submitPaymentProof, verifyPaymentLunas,
       requestPaymentRevision, cancelBooking, completeTrip, submitReview,
       toggleGuideUnavailableDate, saveGuideProfile, upsertPackage, deletePackage,

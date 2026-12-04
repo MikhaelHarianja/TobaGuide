@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -15,9 +15,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import type { PaymentMethod } from '../types';
+import type { BookingPriceQuote, PaymentMethod } from '../types';
 import {
-  SERVICE_FEE,
   calculateBookingTotal,
   formatDateId,
   formatRupiah,
@@ -91,6 +90,7 @@ export function BookingFlowPage() {
     selectedBookingId,
     navigate,
     createBooking,
+    quoteBookingPrice,
     submitPaymentProof,
     cancelBooking,
   } = useApp();
@@ -106,6 +106,11 @@ export function BookingFlowPage() {
   const guide = pkg ? state.guides.find((g) => g.id === pkg.guideId) : undefined;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [promoCode, setPromoCode] = useState('');
+  const [priceQuote, setPriceQuote] = useState<BookingPriceQuote | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteMessage, setQuoteMessage] = useState('');
+  const [quoteError, setQuoteError] = useState('');
 
   // Step 1 Form State
   const [travelDate, setTravelDate] = useState('');
@@ -140,6 +145,25 @@ export function BookingFlowPage() {
     ]
   );
 
+  useEffect(() => {
+    if (existingBooking || !pkg?.id) return;
+    let active = true;
+    setQuoteLoading(true);
+    setQuoteError('');
+    quoteBookingPrice(pkg.id)
+      .then((quote) => {
+        if (!active) return;
+        setPriceQuote(quote);
+        setQuoteMessage(quote.message);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setQuoteError(error instanceof Error ? error.message : 'Harga belum dapat divalidasi.');
+      })
+      .finally(() => { if (active) setQuoteLoading(false); });
+    return () => { active = false; };
+  }, [pkg?.id, existingBooking?.id, quoteBookingPrice]);
+
   if (!pkg || !guide) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center">
@@ -158,7 +182,26 @@ export function BookingFlowPage() {
   }
 
   const displayTitle = formatPackageDisplayTitle(pkg);
-  const pricing = calculateBookingTotal(pkg.price);
+  const basePricing = calculateBookingTotal(pkg.price);
+  const pricing = priceQuote
+    ? { packageSubtotal: priceQuote.packagePrice, serviceFee: priceQuote.serviceFee, discountAmount: priceQuote.discountAmount, total: priceQuote.totalAmount }
+    : { ...basePricing, discountAmount: 0 };
+
+  const handleApplyPromo = async () => {
+    if (quoteLoading) return;
+    setQuoteLoading(true);
+    setQuoteError('');
+    try {
+      const quote = await quoteBookingPrice(pkg.id, promoCode.trim() || undefined);
+      setPriceQuote(quote);
+      setQuoteMessage(quote.message);
+    } catch (error) {
+      setPriceQuote(null);
+      setQuoteError(error instanceof Error ? error.message : 'Kode promo tidak dapat diperiksa.');
+    } finally {
+      setQuoteLoading(false);
+    }
+  };
 
   const handleSubmitStep1 = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,6 +216,10 @@ export function BookingFlowPage() {
 
     setIsSubmitting(true);
     try {
+      // Refresh the quote immediately before sending the request; the server recalculates again atomically.
+      const latestQuote = await quoteBookingPrice(pkg.id, promoCode.trim() || undefined);
+      setPriceQuote(latestQuote);
+      setQuoteMessage(latestQuote.message);
       await createBooking({
         packageId: pkg.id,
         travelDate,
@@ -180,7 +227,10 @@ export function BookingFlowPage() {
         touristName,
         touristPhone,
         notes,
+        promoCode: promoCode.trim() || undefined,
       });
+    } catch (error) {
+      setQuoteError(error instanceof Error ? error.message : 'Harga/promo gagal divalidasi.');
     } finally {
       setIsSubmitting(false);
     }
@@ -440,23 +490,46 @@ export function BookingFlowPage() {
 
             <div className="space-y-2.5 text-sm">
               <div className="flex justify-between text-[#526063]">
-                <span>Harga Paket × 1</span>
-                <span className="font-semibold text-[#153B46] tabular-nums">
-                  {formatRupiah(pricing.packageSubtotal)}
-                </span>
+                <span>Harga Paket · per rombongan</span>
+                <span className="font-semibold text-[#153B46] tabular-nums">{formatRupiah(pricing.packageSubtotal)}</span>
               </div>
+              {pricing.discountAmount > 0 && (
+                <div className="flex justify-between text-[#315B48]">
+                  <span className="min-w-0 pr-3">Diskon {priceQuote?.discountName ?? 'Promo TobaGuide'}</span>
+                  <span className="font-semibold tabular-nums">−{formatRupiah(pricing.discountAmount)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-[#526063]">
                 <span>Biaya Layanan TobaGuide</span>
-                <span className="font-semibold text-[#153B46] tabular-nums">
-                  {formatRupiah(SERVICE_FEE)}
-                </span>
+                <span className="font-semibold text-[#153B46] tabular-nums">{formatRupiah(pricing.serviceFee)}</span>
               </div>
               <div className="pt-3 border-t border-[#E2D9C8] flex justify-between font-bold text-[#153B46]">
                 <span>Total Biaya</span>
-                <span className="text-lg text-[#2F7774] tabular-nums">
-                  {formatRupiah(pricing.total)}
-                </span>
+                <span className="text-lg text-[#2F7774] tabular-nums">{formatRupiah(pricing.total)}</span>
               </div>
+            </div>
+
+            <div className="rounded-xl border border-[#D8CEB8] bg-[#F6F3EC] p-4 space-y-2.5">
+              <div>
+                <p className="text-sm font-bold text-[#153B46]">Punya kode promo?</p>
+                <p className="text-[11px] text-[#526063] mt-0.5">Diskon pelanggan setia 3% otomatis muncul jika syarat terpenuhi. Maksimal Rp25.000.</p>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={promoCode}
+                  onChange={(event) => setPromoCode(event.target.value.toUpperCase())}
+                  placeholder="Masukkan kode promo"
+                  maxLength={24}
+                  className="min-w-0 flex-1 rounded-xl border border-[#D8CEB8] bg-[#FCFBF8] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#153B46] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
+                />
+                <button type="button" onClick={handleApplyPromo} disabled={quoteLoading} className="shrink-0 rounded-xl bg-[#153B46] px-3.5 py-2 text-xs font-semibold text-[#FCFBF8] transition-colors hover:bg-[#1E4F5D] disabled:opacity-60">
+                  {quoteLoading ? 'Cek…' : 'Terapkan'}
+                </button>
+              </div>
+              {quoteMessage && !quoteError && <p className="text-[11px] font-medium text-[#315B48]">{quoteMessage}</p>}
+              {quoteError && <p role="alert" className="text-[11px] font-medium text-[#8E2B24]">{quoteError}</p>}
+              {priceQuote?.discountType === 'loyalty' && <p className="text-[10px] text-[#526063]">Voucher otomatis berlaku untuk satu pemesanan berikutnya dalam 30 hari setelah perjalanan selesai.</p>}
             </div>
 
             <div className="bg-[#EDF5F4] border border-[#BFDCD9] rounded-xl p-4 text-xs text-[#153B46] space-y-1.5 leading-relaxed">
@@ -516,6 +589,14 @@ export function BookingFlowPage() {
                 <p className="text-xs text-[#526063]">Titik Kumpul</p>
                 <p className="font-semibold text-[#153B46] mt-0.5">{pkg.meetingPoint}</p>
               </div>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-[#E2D9C8] bg-[#F6F3EC] p-4 space-y-2 text-sm">
+              <div className="flex justify-between gap-3 text-[#526063]"><span>Harga paket</span><strong className="text-[#153B46] tabular-nums">{formatRupiah(existingBooking.packagePrice)}</strong></div>
+              {Number(existingBooking.discountAmount ?? 0) > 0 && <div className="flex justify-between gap-3 text-[#315B48]"><span>Diskon {existingBooking.discountCode || 'TobaGuide'}</span><strong className="tabular-nums">−{formatRupiah(existingBooking.discountAmount ?? 0)}</strong></div>}
+              <div className="flex justify-between gap-3 text-[#526063]"><span>Biaya layanan</span><strong className="text-[#153B46] tabular-nums">{formatRupiah(existingBooking.serviceFee)}</strong></div>
+              <div className="flex justify-between gap-3 border-t border-[#D8CEB8] pt-2 font-bold text-[#153B46]"><span>Total dibayar</span><strong className="text-[#2F7774] tabular-nums">{formatRupiah(existingBooking.totalAmount)}</strong></div>
+              {existingBooking.pricingVersion === 2 && <p className="text-[10px] leading-relaxed text-[#526063]">Harga ini dikunci saat request dibuat. Perubahan promo berikutnya tidak mengubah tagihan pemesanan ini.</p>}
             </div>
 
             {existingBooking.notes && (
@@ -608,7 +689,7 @@ export function BookingFlowPage() {
                   <span className="font-bold text-[#153B46] tabular-nums">
                     {formatRupiah(existingBooking.totalAmount)}
                   </span>{' '}
-                  (termasuk biaya layanan Rp 5.000).
+                  (sudah termasuk diskon yang disetujui dan biaya layanan TobaGuide).
                 </p>
               </div>
 
@@ -932,8 +1013,7 @@ export function BookingFlowPage() {
                   <p className="font-semibold text-[#153B46]">Petunjuk Persiapan:</p>
                   <p>• Hadir 15 menit sebelum jadwal mulai untuk verifikasi QR tiket.</p>
                   <p>
-                    • Nomor pribadi pemandu tidak ditampilkan di halaman ini. Gunakan detail titik
-                    kumpul dan waktu temu pada tiket untuk persiapan perjalanan.
+                    • Nomor pribadi pemandu tidak ditampilkan di halaman ini. Gunakan detail titik kumpul dan waktu temu pada tiket untuk persiapan perjalanan.
                   </p>
                 </div>
               </aside>
@@ -1000,7 +1080,7 @@ export function BookingFlowPage() {
             <div className="bg-[#153B46] text-[#FCFBF8] px-5 py-4 flex items-center justify-between">
               <div>
                 <h3 id="contact-dialog-title" className="text-sm font-bold">
-                  Panduan koordinasi dengan {guide.name}
+                  Koordinasi dengan {guide.name}
                 </h3>
                 <p className="text-xs text-[#E7DDCC]">Kontak pribadi pemandu dilindungi</p>
               </div>
@@ -1013,10 +1093,7 @@ export function BookingFlowPage() {
               </button>
             </div>
             <div className="p-4 h-64 overflow-y-auto space-y-3 bg-[#F6F3EC]">
-              <p className="rounded-lg border border-[#D8CEB8] bg-[#FCFBF8] p-3 text-[11px] leading-relaxed text-[#526063]">
-                Mode demonstrasi: pesan pada panel ini hanya simulasi di browser dan tidak dikirim
-                kepada pemandu.
-              </p>
+              <p className="rounded-lg border border-[#D8CEB8] bg-[#FCFBF8] p-3 text-[11px] leading-relaxed text-[#526063]">Mode demonstrasi: pesan pada panel ini hanya simulasi di browser dan tidak dikirim kepada pemandu.</p>
               {chatLog.map((msg, i) => (
                 <div
                   key={i}
