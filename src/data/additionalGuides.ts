@@ -244,7 +244,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Sewa sepeda pribadi (tersedia di sekitar Tuktuk mulai Rp 40.000)',
       'Makan pagi/siang & pengeluaran pribadi',
     ],
-    imageUrl: '/images/real-tuktuk-sunset.jpg',
+    imageUrl: '/images/hero_lake_toba_1795261278571.jpg',
     isFeatured: false,
   },
   {
@@ -278,7 +278,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Tiket masuk Museum Huta Bolon Simanindo',
       'Transportasi antar desa & makan siang',
     ],
-    imageUrl: '/images/real-tomok-culture.jpg',
+    imageUrl: '/images/pkg_samosir_culture_1795261278359.jpg',
     isFeatured: false,
   },
   {
@@ -312,7 +312,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Sewa kapal motor wisata ke Batu Gantung bila diinginkan',
       'Transportasi darat & makan siang',
     ],
-    imageUrl: '/images/real-parapat-lake.jpg',
+    imageUrl: '/images/hero_lake_toba_1795261278571.jpg',
     isFeatured: false,
   },
   {
@@ -346,7 +346,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Makan malam utama & belanja oleh-oleh pribadi',
       'Transportasi menuju Bukit Pahoda',
     ],
-    imageUrl: '/images/real-ulos-kuliner.jpg',
+    imageUrl: '/images/pkg_balige_heritage_1795261279784.jpg',
     isFeatured: false,
   },
   {
@@ -380,7 +380,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Retribusi masuk Geosite Sipinsur & Lembah Bakara',
       'Kendaraan antar titik Sipinsur–Bakara & makan siang',
     ],
-    imageUrl: '/images/real-tele-morning.jpg',
+    imageUrl: '/images/pkg_tele_sipinsur_1795261278682.jpg',
     isFeatured: false,
   },
   {
@@ -414,7 +414,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Tiket masuk kawasan pemandian air panas',
       'Transportasi lokal & makan siang',
     ],
-    imageUrl: '/images/real-efrata-holbung.jpg',
+    imageUrl: '/images/pkg_efrata_waterfall_1795261279867.jpg',
     isFeatured: false,
   },
 ];

@@ -26,6 +26,7 @@ import {
   saveDemoState,
 } from '../lib/demoStore';
 import { calculateMarketplaceSettlement } from '../utils/pricing';
+import { resolvePackageImageUrl } from '../utils/packageDisplay';
 import {
   ADDITIONAL_GUIDES,
   ADDITIONAL_PACKAGES,
@@ -150,9 +151,10 @@ const mapPackage = (row: any): TourPackage => ({
   itinerary: row.itinerary ?? [],
   includes: row.includes ?? [],
   excludes: row.excludes ?? [],
-  imageUrl: typeof row.image_url === 'string' && row.image_url.startsWith('/src/assets/images/')
-    ? `/images/${row.image_url.split('/').pop()}`
-    : (row.image_url || '/images/pkg_samosir_culture_1795261278359.jpg'),
+  imageUrl: resolvePackageImageUrl({
+    id: String(row.id ?? ''),
+    imageUrl: typeof row.image_url === 'string' ? row.image_url : '',
+  }),
   isFeatured: Boolean(row.is_featured),
 });
 

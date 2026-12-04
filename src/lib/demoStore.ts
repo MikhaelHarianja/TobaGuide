@@ -341,7 +341,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Transportasi pribadi / sewa motor',
       'Makan siang dan pengeluaran pribadi',
     ],
-    imageUrl: '/images/real-tomok-culture.jpg',
+    imageUrl: '/images/pkg_samosir_culture_1795261278359.jpg',
     isFeatured: true,
   },
   {
@@ -371,7 +371,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Kopi atau teh hangat di akhir sesi',
     ],
     excludes: ['Kamera pribadi / perlengkapan tripod', 'Transportasi menuju Dermaga Tuktuk'],
-    imageUrl: '/images/real-tuktuk-sunset.jpg',
+    imageUrl: '/images/hero_lake_toba_1795261278571.jpg',
     isFeatured: false,
   },
   {
@@ -403,7 +403,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Air mineral & snack tradisional Batak',
     ],
     excludes: ['Sewa kendaraan (mobil/motor)', 'Makan siang & tiket masuk wisata'],
-    imageUrl: '/images/real-samosir-sidihoni.jpg',
+    imageUrl: '/images/pkg_tele_sipinsur_1795261278682.jpg',
     isFeatured: true,
   },
   {
@@ -434,7 +434,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Air mineral botol',
     ],
     excludes: ['Tiket kapal wisata jika ingin menyeberang', 'Makan siang & belanja oleh-oleh'],
-    imageUrl: '/images/real-parapat-lake.jpg',
+    imageUrl: '/images/hero_lake_toba_1795261278571.jpg',
     isFeatured: true,
   },
   {
@@ -465,7 +465,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Bantuan dokumentasi foto perjalanan',
     ],
     excludes: ['Tiket masuk Museum TB Silalahi Center', 'Transportasi lokal antar titik'],
-    imageUrl: '/images/real-balige-heritage.jpg',
+    imageUrl: '/images/pkg_balige_heritage_1795261279784.jpg',
     isFeatured: true,
   },
   {
@@ -495,7 +495,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Penerjemah interaksi dengan pengrajin lokal',
     ],
     excludes: ['Pembelian kain Ulos atau suvenir pribadi', 'Makan siang utama'],
-    imageUrl: '/images/real-ulos-kuliner.jpg',
+    imageUrl: '/images/pkg_balige_heritage_1795261279784.jpg',
     isFeatured: false,
   },
   {
@@ -526,7 +526,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Air mineral dan kopi/teh hangat di Sipinsur',
     ],
     excludes: ['Sepatu trekking pribadi & jaket', 'Tiket masuk kawasan Sipinsur & Tele'],
-    imageUrl: '/images/real-tele-morning.jpg',
+    imageUrl: '/images/pkg_tele_sipinsur_1795261278682.jpg',
     isFeatured: true,
   },
   {
@@ -557,7 +557,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Air mineral 600ml per orang',
     ],
     excludes: ['Retribusi masuk Bukit Holbung & Air Terjun Efrata', 'Transportasi antar dua lokasi'],
-    imageUrl: '/images/real-efrata-holbung.jpg',
+    imageUrl: '/images/pkg_efrata_waterfall_1795261279867.jpg',
     isFeatured: true,
   },
   ...ADDITIONAL_PACKAGES,

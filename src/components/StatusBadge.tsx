@@ -25,7 +25,7 @@ export function StatusBadge({
       icon: <Clock className="w-3.5 h-3.5 shrink-0" />,
     },
     'Diterima · Siap Dibayar': {
-      bg: 'bg-[#EAF4FC] text-[#0077C8] border-[#BAE0FC]',
+      bg: 'bg-[#F6F3EC] text-[#2F7774] border-[#D8CEB8]',
       icon: <CreditCard className="w-3.5 h-3.5 shrink-0" />,
     },
     'Menunggu Verifikasi Admin': {
@@ -63,7 +63,7 @@ export function StatusBadge({
   };
 
   const current = styles[status] ?? {
-    bg: 'bg-slate-100 text-slate-700 border-slate-200',
+    bg: 'bg-[#F6F3EC] text-[#526063] border-[#E2D9C8]',
     icon: <Clock className="w-3.5 h-3.5 shrink-0" />,
   };
 

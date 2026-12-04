@@ -608,7 +608,7 @@ export function GuideDashboard() {
                     const displayTitle = pkg ? formatPackageDisplayTitle(pkg) : b.packageTitle;
                     const thumbSrc = pkg
                       ? resolvePackageImageUrl(pkg)
-                      : '/images/real-hero-toba.jpg';
+                      : '/images/hero_lake_toba_1795261278571.jpg';
                     return (
                       <article
                         key={b.id}

@@ -50,11 +50,11 @@ function AppShell() {
   };
 
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-[#0B3B60]"><div className="text-center"><div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-[#D8EAF6] border-t-[#0077C8]"/><p className="text-sm font-semibold">Menghubungkan TobaGuide ke database...</p></div></div>;
+    return <div className="min-h-screen flex items-center justify-center bg-[#FCFBF8] text-[#153B46]"><div className="text-center"><div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-[#EDE6D6] border-t-[#2F7774]"/><p className="text-sm font-semibold">Menghubungkan TobaGuide ke database...</p></div></div>;
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0B3B60]">
+    <div className="min-h-screen flex flex-col bg-[#FCFBF8] text-[#153B46]">
       <Navbar />
       <main className="flex-1">{renderPage()}</main>
       <Footer />
@@ -67,14 +67,14 @@ function AppShell() {
             toast.type === 'error'
               ? 'bg-rose-50 text-rose-900 border-rose-200'
               : toast.type === 'info'
-              ? 'bg-[#EAF4FC] text-[#0B3B60] border-[#BAE0FC]'
+              ? 'bg-[#F6F3EC] text-[#153B46] border-[#D8CEB8]'
               : 'bg-emerald-50 text-emerald-900 border-emerald-200'
           }`}
         >
           {toast.type === 'error' ? (
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
           ) : toast.type === 'info' ? (
-            <Info className="w-4 h-4 text-[#0077C8] shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-[#2F7774] shrink-0 mt-0.5" />
           ) : (
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           )}

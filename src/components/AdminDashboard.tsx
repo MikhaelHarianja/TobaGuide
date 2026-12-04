@@ -430,7 +430,7 @@ export function AdminDashboard() {
             <div className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5">
               <div className="flex items-center justify-between text-xs font-medium text-[#526063]">
                 <span>Antrean Verifikasi Bayar</span>
-                <CreditCard className="w-4 h-4 text-[#1F4568]" />
+                <CreditCard className="w-4 h-4 text-[#2F7774]" />
               </div>
               <p className="text-2xl font-bold text-[#153B46] tabular-nums mt-2">
                 {pendingPayments.length}
@@ -474,7 +474,7 @@ export function AdminDashboard() {
                   const guide = state.guides.find((g) => g.id === b.guideId);
                   const pkg = state.packages.find((p) => p.id === b.packageId);
                   const displayTitle = pkg ? formatPackageDisplayTitle(pkg) : b.packageTitle;
-                  const thumbSrc = pkg ? resolvePackageImageUrl(pkg) : '/images/real-hero-toba.jpg';
+                  const thumbSrc = pkg ? resolvePackageImageUrl(pkg) : '/images/hero_lake_toba_1795261278571.jpg';
                   return (
                     <div
                       key={b.id}

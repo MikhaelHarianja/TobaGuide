@@ -820,9 +820,9 @@ export function BookingFlowPage() {
 
           {/* STEP 5: WAITING ADMIN VERIFICATION */}
           {existingBooking.status === 'Menunggu Verifikasi Admin' && (
-            <section className="bg-[#EFF3F8] border border-[#C6D5E6] rounded-2xl p-6 space-y-4">
+            <section className="bg-[#F6F3EC] border border-[#D8CEB8] rounded-2xl p-6 space-y-4">
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#1F4568] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 text-[#2F7774] shrink-0 mt-0.5" />
                 <div>
                   <h2 className="text-base font-bold text-[#153B46]">
                     Bukti Pembayaran Diterima · Menunggu Verifikasi Admin
@@ -849,7 +849,7 @@ export function BookingFlowPage() {
                   <img
                     src={existingBooking.paymentProof.fileDataUrl}
                     alt="Bukti transfer terkirim"
-                    className="max-h-48 rounded-xl border border-[#C6D5E6] bg-[#FCFBF8]"
+                    className="max-h-48 rounded-xl border border-[#D8CEB8] bg-[#FCFBF8]"
                   />
                 ))}
               <div className="rounded-xl border border-[#C2D8CC] bg-[#FCFBF8] p-4 space-y-2">

@@ -3,20 +3,31 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --color-navy: #0B3B60;
-  --color-ocean: #0077C8;
-  --color-skysoft: #EAF4FC;
+  --color-navy: #153B46;
+  --color-ocean: #2F7774;
+  --color-skysoft: #EDE6D6;
+  --color-ivory: #F6F3EC;
+  --color-sand: #E2D9C8;
+  --color-charcoal: #202A2C;
 }
 
 @layer base {
   body {
     font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-    background-color: #F8FAFC;
-    color: #0B3B60;
+    background-color: #F6F3EC;
+    color: #202A2C;
   }
 
   h1, h2, h3 {
     text-wrap: balance;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
