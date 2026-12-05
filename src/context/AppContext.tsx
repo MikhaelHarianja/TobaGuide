@@ -3,6 +3,7 @@ import type {
   AppPage,
   AppState,
   Booking,
+  BookingPromoQuote,
   GuideProfile,
   PaymentMethod,
   Review,
@@ -73,7 +74,8 @@ interface AppContextValue {
     languages: GuideProfile['languages']; documentName: string;
   }) => Promise<ActionResult>;
   startPackageBooking: (packageId: string) => void;
-  createBooking: (input: { packageId: string; travelDate: string; participants: number; touristName: string; touristPhone: string; notes: string }) => Promise<ActionResult<Booking>>;
+  getBookingPromoQuote: (packageId: string, travelDate: string, promoCode?: string) => Promise<BookingPromoQuote>;
+  createBooking: (input: { packageId: string; travelDate: string; participants: number; touristName: string; touristPhone: string; notes: string; promoCode?: string }) => Promise<ActionResult<Booking>>;
   acceptBooking: (bookingId: string) => Promise<ActionResult>;
   rejectBooking: (bookingId: string, reason: string) => Promise<ActionResult>;
   submitPaymentProof: (bookingId: string, method: PaymentMethod, fileName: string, file: File, senderName: string) => Promise<ActionResult>;
@@ -172,6 +174,10 @@ const mapBooking = (row: any, payment?: any, signedUrl?: string): Booking => ({
   serviceFee: Number(row.service_fee),
   commissionAmount: Number(row.commission_amount ?? Math.round(Number(row.package_price) * 0.10)),
   guidePayoutAmount: Number(row.guide_payout_amount ?? (Number(row.package_price) - Math.round(Number(row.package_price) * 0.10))),
+  discountAmount: Number(row.discount_amount ?? 0),
+  discountType: row.discount_type ?? null,
+  discountCode: row.discount_code ?? undefined,
+  paidAt: row.paid_at ?? undefined,
   totalAmount: Number(row.total_amount),
   status: row.status,
   rejectionReason: row.rejection_reason ?? undefined,
@@ -519,8 +525,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const createBooking = async (input: { packageId: string; travelDate: string; participants: number; touristName: string; touristPhone: string; notes: string }): Promise<ActionResult<Booking>> => {
+  const getBookingPromoQuote = useCallback(async (packageId: string, travelDate: string, promoCode?: string): Promise<BookingPromoQuote> => {
     if (!supabase) {
+      const pkg = state.packages.find((item) => item.id === packageId);
+      if (!pkg) throw new Error('Paket wisata tidak ditemukan.');
+      const base = Math.max(0, Math.round(pkg.price));
+      const commission = Math.round(base * 0.10);
+      if (promoCode?.trim()) throw new Error('Kode campaign hanya dapat divalidasi ketika Supabase terhubung.');
+      return {
+        packagePrice: base, serviceFee: 5000, commissionAmount: commission,
+        guidePayoutAmount: base - commission, discountAmount: 0, discountType: null,
+        discountCode: null, discountTitle: null, discountDescription: null,
+        totalAmount: base + 5000, platformContribution: commission + 5000,
+        message: 'Mode demo: promo otomatis belum aktif tanpa koneksi Supabase.',
+      };
+    }
+    const { data, error } = await requireSupabase().rpc('quote_booking_promo', {
+      p_package_id: packageId,
+      p_travel_date: travelDate,
+      p_promo_code: promoCode?.trim() || null,
+    });
+    if (error) throw error;
+    const row = data as Record<string, unknown>;
+    return {
+      packagePrice: Number(row.package_price ?? 0),
+      serviceFee: Number(row.service_fee ?? 5000),
+      commissionAmount: Number(row.commission_amount ?? 0),
+      guidePayoutAmount: Number(row.guide_payout_amount ?? 0),
+      discountAmount: Number(row.discount_amount ?? 0),
+      discountType: (row.discount_type as BookingPromoQuote['discountType']) ?? null,
+      discountCode: row.discount_code ? String(row.discount_code) : null,
+      discountTitle: row.discount_title ? String(row.discount_title) : null,
+      discountDescription: row.discount_description ? String(row.discount_description) : null,
+      totalAmount: Number(row.total_amount ?? 0),
+      platformContribution: Number(row.platform_contribution ?? 0),
+      message: String(row.message ?? 'Harga berhasil diperiksa.'),
+    };
+  }, [state.packages]);
+
+  const createBooking = async (input: { packageId: string; travelDate: string; participants: number; touristName: string; touristPhone: string; notes: string; promoCode?: string }): Promise<ActionResult<Booking>> => {
+    if (!supabase) {
+      if (input.promoCode?.trim()) {
+        const error = 'Kode campaign hanya bisa digunakan setelah koneksi Supabase aktif.';
+        showToast(error, 'error');
+        return { ok: false, error };
+      }
       if (!currentUser || currentUser.role !== 'wisatawan') {
         const error = 'Masuk sebagai wisatawan untuk membuat pemesanan.';
         showToast(error, 'error');
@@ -540,9 +589,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       if (!currentUser || currentUser.role !== 'wisatawan') throw new Error('Masuk sebagai wisatawan untuk membuat pemesanan.');
       const client = requireSupabase();
-      const { data, error } = await client.rpc('create_booking', {
+      const { data, error } = await client.rpc('create_booking_with_promo', {
         p_package_id: input.packageId, p_travel_date: input.travelDate, p_participants: input.participants,
         p_notes: input.notes, p_tourist_name: input.touristName, p_tourist_phone: input.touristPhone,
+        p_promo_code: input.promoCode?.trim() || null,
+        p_apply_automatic_promo: true,
       });
       if (error) throw error;
       const booking = mapBooking(Array.isArray(data) ? data[0] : data);
@@ -870,7 +921,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       state, currentUser, page, selectedGuideId, selectedPackageId, selectedBookingId,
       pendingBookingPackageId, authTab, dashboardTab, filters, toast, isLoading,
       setFilters, navigate, showToast, clearToast, refreshData, loginWithEmail, requestPasswordReset, logout,
-      registerTourist, registerGuideApplicant, startPackageBooking, createBooking,
+      registerTourist, registerGuideApplicant, startPackageBooking, getBookingPromoQuote, createBooking,
       acceptBooking, rejectBooking, submitPaymentProof, verifyPaymentLunas,
       requestPaymentRevision, cancelBooking, completeTrip, submitReview,
       toggleGuideUnavailableDate, saveGuideProfile, upsertPackage, deletePackage,

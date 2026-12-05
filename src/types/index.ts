@@ -107,6 +107,23 @@ export interface PaymentProof {
   senderName?: string;
 }
 
+export type BookingDiscountType = 'welcome' | 'early_bird' | 'campaign' | null;
+
+export interface BookingPromoQuote {
+  packagePrice: number;
+  serviceFee: number;
+  commissionAmount: number;
+  guidePayoutAmount: number;
+  discountAmount: number;
+  discountType: BookingDiscountType;
+  discountCode: string | null;
+  discountTitle: string | null;
+  discountDescription: string | null;
+  totalAmount: number;
+  platformContribution: number;
+  message: string;
+}
+
 export interface Booking {
   id: string;
   code: string; // #TG-XXXXXX-XXX
@@ -128,6 +145,10 @@ export interface Booking {
   commissionAmount?: number;
   /** Guide share after platform commission. */
   guidePayoutAmount?: number;
+  discountAmount?: number;
+  discountType?: BookingDiscountType;
+  discountCode?: string;
+  paidAt?: string;
   totalAmount: number;
   status: BookingStatus;
   rejectionReason?: string;

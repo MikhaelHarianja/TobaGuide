@@ -548,13 +548,13 @@ export function GuideDashboard() {
 
             <CursorSpotlightCard className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5">
               <div className="flex items-center justify-between text-xs font-medium text-[#526063]">
-                <span>Pendapatan Paket</span>
+                <span>Hak Pendapatan Guide</span>
                 <Wallet className="w-4 h-4 text-[#2F7774]" />
               </div>
               <p className="font-editorial text-2xl sm:text-3xl font-semibold text-[#153B46] tabular-nums mt-2">
                 {formatRupiah(totalRevenue)}
               </p>
-              <p className="text-xs text-[#526063] mt-1">Dari tiket lunas &amp; selesai</p>
+              <p className="text-xs text-[#526063] mt-1">90% harga paket setelah komisi platform</p>
             </CursorSpotlightCard>
 
             <CursorSpotlightCard className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5">
@@ -633,9 +633,12 @@ export function GuideDashboard() {
                                 </span>
                                 <StatusBadge status={b.status} />
                               </div>
-                              <p className="text-base font-bold text-[#2F7774] tabular-nums">
-                                {formatRupiah(b.guidePayoutAmount ?? (b.packagePrice - Math.round(b.packagePrice * 0.10)))}
-                              </p>
+                              <div className="text-right">
+                                <p className="text-base font-bold text-[#2F7774] tabular-nums">
+                                  {formatRupiah(b.guidePayoutAmount ?? (b.packagePrice - Math.round(b.packagePrice * 0.10)))}
+                                </p>
+                                <p className="text-[10px] text-[#526063]">Hak Guide · 90%</p>
+                              </div>
                             </div>
 
                             <div className="flex flex-col sm:flex-row gap-4 pt-3 border-t border-[#E2D9C8]">
@@ -780,7 +783,7 @@ export function GuideDashboard() {
                                   {pkg.location} · {pkg.category}
                                 </span>
                                 <span className="text-sm font-bold tabular-nums bg-[#153B46]/80 px-2.5 py-1 rounded-lg">
-                                  {formatRupiah(pkg.price)}
+                                  {formatRupiah(pkg.price)} / rombongan
                                 </span>
                               </div>
                             </div>
@@ -1322,7 +1325,7 @@ export function GuideDashboard() {
 
             <div>
               <label htmlFor="pkg-price" className="block text-xs font-semibold text-[#153B46] mb-1">
-                Harga Paket (Rp)
+                Harga per Rombongan (Rp)
               </label>
               <input
                 id="pkg-price"
@@ -1332,6 +1335,10 @@ export function GuideDashboard() {
                 onChange={(e) => setPkgPrice(Number(e.target.value))}
                 className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] tabular-nums"
               />
+              <p className="mt-1.5 text-[10px] leading-relaxed text-[#526063]">Harga berlaku untuk satu rombongan sampai kapasitas maksimum paket. Cantumkan kendaraan, BBM, tiket, ferry, dan makan hanya jika benar-benar termasuk dalam harga.</p>
+              <div className="mt-2 rounded-lg bg-[#EDF5F4] border border-[#BFDCD9] p-2.5 text-[11px] text-[#315B48]">
+                Perkiraan setelah komisi platform 10%: <strong>{formatRupiah(Math.max(0, Math.round(pkgPrice * 0.90)))}</strong> untuk hak pendapatan Guide. Promo yang dibiayai TobaGuide tidak mengurangi bagian ini.
+              </div>
               {pkgErrors.price && (
                 <p className="mt-1 text-xs text-[#8E2B24]">{pkgErrors.price}</p>
               )}

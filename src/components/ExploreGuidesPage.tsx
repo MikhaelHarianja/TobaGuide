@@ -342,7 +342,7 @@ export function ExploreGuidesPage() {
                                       Paket Unggulan: {formatPackageDisplayTitle(featuredPkg)}
                                     </span>
                                     <span className="text-xs font-bold text-[#2F7774] tabular-nums shrink-0">
-                                      {formatRupiah(featuredPkg.price)}
+                                      {formatRupiah(featuredPkg.price)} / grup
                                     </span>
                                   </div>
                                   <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#526063] tabular-nums">
@@ -367,7 +367,7 @@ export function ExploreGuidesPage() {
 
                         <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-start gap-3 md:w-48 shrink-0 border-t md:border-t-0 md:border-l border-[#E2D9C8] pt-4 md:pt-0 md:pl-6">
                           <div className="md:text-right">
-                            <span className="text-xs text-[#526063] block">Harga mulai</span>
+                            <span className="text-xs text-[#526063] block">Harga mulai / rombongan</span>
                             <span className="text-xl font-bold text-[#153B46] tabular-nums">
                               {formatRupiah(lowestPrice)}
                             </span>
