@@ -170,6 +170,8 @@ const mapBooking = (row: any, payment?: any, signedUrl?: string): Booking => ({
   notes: row.notes ?? '',
   packagePrice: Number(row.package_price),
   serviceFee: Number(row.service_fee),
+  commissionAmount: Number(row.commission_amount ?? Math.round(Number(row.package_price) * 0.10)),
+  guidePayoutAmount: Number(row.guide_payout_amount ?? (Number(row.package_price) - Math.round(Number(row.package_price) * 0.10))),
   totalAmount: Number(row.total_amount),
   status: row.status,
   rejectionReason: row.rejection_reason ?? undefined,

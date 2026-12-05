@@ -124,6 +124,10 @@ export interface Booking {
   notes: string;
   packagePrice: number;
   serviceFee: number;
+  /** Platform commission deducted from the package price (10% default). */
+  commissionAmount?: number;
+  /** Guide share after platform commission. */
+  guidePayoutAmount?: number;
   totalAmount: number;
   status: BookingStatus;
   rejectionReason?: string;

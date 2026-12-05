@@ -190,7 +190,7 @@ export function GuideDashboard() {
   const completedBookings = guideBookings.filter((b) => b.status === 'Selesai');
   const totalRevenue = guideBookings
     .filter((b) => b.status === 'Tiket Aktif · Lunas' || b.status === 'Selesai')
-    .reduce((sum, b) => sum + b.packagePrice, 0);
+    .reduce((sum, b) => sum + (b.guidePayoutAmount ?? (b.packagePrice - Math.round(b.packagePrice * 0.10))), 0);
 
   const filteredGuideBookings = guideBookings.filter((b) => {
     if (bookingFilter === 'Semua') return true;
@@ -634,7 +634,7 @@ export function GuideDashboard() {
                                 <StatusBadge status={b.status} />
                               </div>
                               <p className="text-base font-bold text-[#2F7774] tabular-nums">
-                                {formatRupiah(b.packagePrice)}
+                                {formatRupiah(b.guidePayoutAmount ?? (b.packagePrice - Math.round(b.packagePrice * 0.10)))}
                               </p>
                             </div>
 

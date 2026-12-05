@@ -88,6 +88,8 @@ export function AdminDashboard() {
   );
   const totalGmv = paidBookings.reduce((sum, b) => sum + b.totalAmount, 0);
   const totalServiceRevenue = paidBookings.reduce((sum, b) => sum + b.serviceFee, 0);
+  const totalCommissionRevenue = paidBookings.reduce((sum, b) => sum + (b.commissionAmount ?? Math.round(b.packagePrice * 0.10)), 0);
+  const totalPlatformRevenue = totalServiceRevenue + totalCommissionRevenue;
 
   const filteredGuides = state.guides.filter((g) => {
     const q = guideQuery.trim().toLowerCase();
@@ -276,10 +278,18 @@ export function AdminDashboard() {
             </p>
             <div className="pt-2.5 border-t border-[#FCFBF8]/15 space-y-1 text-xs text-[#D5E3E2] tabular-nums">
               <div className="flex justify-between">
-                <span>Biaya Layanan Platform</span>
+                <span>Biaya Layanan</span>
                 <span className="font-semibold text-[#FCFBF8]">
                   {formatRupiah(totalServiceRevenue)}
                 </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Komisi Platform (10%)</span>
+                <span className="font-semibold text-[#FCFBF8]">{formatRupiah(totalCommissionRevenue)}</span>
+              </div>
+              <div className="flex justify-between font-semibold">
+                <span>Total Pendapatan Platform</span>
+                <span className="text-[#FCFBF8]">{formatRupiah(totalPlatformRevenue)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Tiket Lunas / Selesai</span>
@@ -330,14 +340,14 @@ export function AdminDashboard() {
 
             <CursorSpotlightCard className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-5">
               <div className="flex items-center justify-between text-xs font-medium text-[#526063]">
-                <span>Biaya Layanan Lunas</span>
+                <span>Pendapatan Platform</span>
                 <Wallet className="w-4 h-4 text-[#2F7774]" />
               </div>
               <p className="font-editorial text-2xl sm:text-3xl font-semibold text-[#153B46] tabular-nums mt-2">
-                {formatRupiah(totalServiceRevenue)}
+                {formatRupiah(totalPlatformRevenue)}
               </p>
               <p className="text-xs text-[#224D3A] font-semibold tabular-nums mt-1">
-                {paidBookings.length} tiket terbit
+                Biaya layanan + komisi 10%
               </p>
             </CursorSpotlightCard>
           </div>

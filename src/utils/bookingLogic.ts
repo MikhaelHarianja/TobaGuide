@@ -9,6 +9,7 @@ import type {
 } from '../types';
 
 export const SERVICE_FEE = 5000;
+export const PLATFORM_COMMISSION_RATE = 0.10;
 
 export type TransitionResult =
   | { ok: true; booking: Booking }
@@ -36,12 +37,17 @@ export function isDateUnavailableForGuide(
 export function calculateBookingTotal(packagePrice: number): {
   packageSubtotal: number;
   serviceFee: number;
+  commissionAmount: number;
+  guidePayoutAmount: number;
   total: number;
 } {
   const cleanPrice = Math.max(0, Math.round(packagePrice));
+  const commissionAmount = Math.round(cleanPrice * PLATFORM_COMMISSION_RATE);
   return {
     packageSubtotal: cleanPrice,
     serviceFee: SERVICE_FEE,
+    commissionAmount,
+    guidePayoutAmount: cleanPrice - commissionAmount,
     total: cleanPrice + SERVICE_FEE,
   };
 }
@@ -82,7 +88,7 @@ export interface CreateBookingInput {
 export function createBooking(input: CreateBookingInput): Booking {
   const now = input.now ?? new Date();
   const nowIso = now.toISOString();
-  const { packageSubtotal, serviceFee, total } = calculateBookingTotal(input.pkg.price);
+  const { packageSubtotal, serviceFee, commissionAmount, guidePayoutAmount, total } = calculateBookingTotal(input.pkg.price);
 
   return {
     id: `bkg-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -101,6 +107,8 @@ export function createBooking(input: CreateBookingInput): Booking {
     notes: input.notes.trim(),
     packagePrice: packageSubtotal,
     serviceFee,
+    commissionAmount,
+    guidePayoutAmount,
     totalAmount: total,
     status: 'Menunggu Konfirmasi Guide',
     createdAt: nowIso,

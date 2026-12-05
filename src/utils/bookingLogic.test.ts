@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SERVICE_FEE,
+  PLATFORM_COMMISSION_RATE,
   acceptBooking,
   calculateBookingTotal,
   canReviewBooking,
@@ -45,6 +46,8 @@ test('calculateBookingTotal adds SERVICE_FEE Rp 5.000 transparently', () => {
   const res = calculateBookingTotal(350000);
   assert.equal(res.packageSubtotal, 350000);
   assert.equal(res.serviceFee, SERVICE_FEE);
+  assert.equal(res.commissionAmount, 35000);
+  assert.equal(res.guidePayoutAmount, 315000);
   assert.equal(res.total, 355000);
 });
 
@@ -272,4 +275,12 @@ test('date helpers and filterAndSortGuides handle unavailable dates and filters'
     0
   );
   assert.equal(getTouristTabCategory('Diterima · Siap Dibayar'), 'Siap Bayar / Proses');
+});
+
+test('commission is 10% of the group package price and does not change tourist total', () => {
+  const res = calculateBookingTotal(500001);
+  assert.equal(PLATFORM_COMMISSION_RATE, 0.10);
+  assert.equal(res.commissionAmount, 50000);
+  assert.equal(res.guidePayoutAmount, 450001);
+  assert.equal(res.total, 505001);
 });
