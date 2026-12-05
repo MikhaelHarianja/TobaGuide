@@ -445,10 +445,14 @@ export function TouristDashboard() {
                                     </span>
                                   </p>
                                   <p className="text-xs text-[#526063] mt-1 tabular-nums">
-                                    Peserta: {b.participants} orang · Paket{' '}
-                                    {formatRupiah(b.packagePrice)} + Layanan{' '}
-                                    {formatRupiah(b.serviceFee)}
+                                    Peserta: {b.participants} orang · Paket per rombongan {formatRupiah(b.packagePrice)}
+                                    {' '}· Layanan {formatRupiah(b.serviceFee)}
                                   </p>
+                                  {(b.discountAmount ?? 0) > 0 && (
+                                    <p className="text-xs text-[#315B48] mt-1 font-semibold tabular-nums">
+                                      Promo {b.discountCode || (b.discountType === 'welcome' ? 'Pengguna Baru' : b.discountType === 'early_bird' ? 'Early Bird' : 'TobaGuide')}: −{formatRupiah(b.discountAmount ?? 0)}
+                                    </p>
+                                  )}
                                 </div>
 
                                 <div className="text-xs text-[#526063] space-y-1.5">

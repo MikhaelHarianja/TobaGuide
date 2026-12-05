@@ -27,7 +27,7 @@ export function HowItWorksPage() {
     {
       num: '02',
       title: 'Kirim Permintaan Pemesanan',
-      desc: 'Isi tanggal perjalanan, jumlah peserta, serta lihat rincian biaya transparan (Harga Paket + Biaya Layanan Rp 5.000). Pesanan langsung masuk ke pemandu.',
+      desc: 'Isi tanggal perjalanan, jumlah peserta, serta lihat rincian biaya transparan (Harga Paket per rombongan + Biaya Layanan Rp 5.000). Pesanan langsung masuk ke pemandu.',
     },
     {
       num: '03',

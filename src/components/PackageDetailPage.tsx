@@ -221,7 +221,7 @@ export function PackageDetailPage() {
 
             <div className="space-y-2.5 text-sm">
               <div className="flex justify-between text-[#526063]">
-                <span>Harga Paket (maks {pkg.maxParticipants} peserta)</span>
+                <span>Harga per rombongan (maks. {pkg.maxParticipants} peserta)</span>
                 <span className="font-medium text-[#153B46] tabular-nums">
                   {formatRupiah(pricing.packageSubtotal)}
                 </span>

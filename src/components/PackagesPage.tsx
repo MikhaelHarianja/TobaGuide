@@ -73,6 +73,15 @@ export function PackagesPage() {
         </p>
       </div>
 
+      <div className="mb-7 rounded-2xl border border-[#BFDCD9] bg-[#EDF5F4] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#315B48]">Penawaran untuk wisatawan</p>
+          <h2 className="font-editorial text-lg sm:text-xl font-semibold text-[#153B46] mt-1">Mulai petualangan pertamamu dengan lebih hemat.</h2>
+          <p className="text-xs sm:text-sm text-[#526063] mt-1 max-w-2xl">Akun wisatawan baru berkesempatan mendapat potongan 5% hingga Rp25.000 untuk paket minimal Rp300.000. Pilih tanggal 14 hari lebih awal untuk melihat promo Early Bird 3%. Satu promo terbaik diterapkan otomatis saat pemesanan.</p>
+        </div>
+        <span className="shrink-0 rounded-xl bg-[#FCFBF8] border border-[#BFDCD9] px-4 py-2 text-sm font-bold text-[#245F5C]">Hemat hingga Rp25.000</span>
+      </div>
+
       {/* Segmented Category Quick-Tabs + Search Dock */}
       <div className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-4 sm:p-5 mb-8 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[#E2D9C8]">
@@ -231,6 +240,7 @@ export function PackagesPage() {
                           <span className="text-base font-bold text-[#153B46] tabular-nums">
                             {formatRupiah(pkg.price)}
                           </span>
+                          <span className="ml-1 text-[10px] text-[#526063]">/ rombongan</span>
                         </div>
                       </div>
                     )}

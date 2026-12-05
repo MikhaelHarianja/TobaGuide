@@ -71,6 +71,14 @@ test('end-to-end booking state machine transitions strictly in order', () => {
     notes: 'Mohon informasi sejarah Batak',
   });
 
+  // Price is per group; two participants do not multiply the package price.
+  assert.equal(initial.participants, 2);
+  assert.equal(initial.packagePrice, 350000);
+  assert.equal(initial.serviceFee, 5000);
+  assert.equal(initial.totalAmount, 355000);
+  assert.equal(initial.commissionAmount, 35000);
+  assert.equal(initial.guidePayoutAmount, 315000);
+
   // Never immediately Lunas!
   assert.equal(initial.status, 'Menunggu Konfirmasi Guide');
 

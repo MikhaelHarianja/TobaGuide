@@ -161,7 +161,7 @@ export function HomePage() {
                         {formatPackageDisplayTitle(spotlightPkg)}
                       </p>
                       <p className="text-xs text-[#526063] tabular-nums mt-0.5">
-                        Mulai {formatRupiah(spotlightPkg.price)} · Kumpul di{' '}
+                        Mulai {formatRupiah(spotlightPkg.price)} / rombongan · Kumpul di{' '}
                         {spotlightPkg.meetingPoint}
                       </p>
                     </div>
@@ -416,7 +416,7 @@ export function HomePage() {
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="text-[11px] text-[#526063]">Mulai dari</p>
+                          <p className="text-[11px] text-[#526063]">Mulai / rombongan</p>
                           <p className="text-base font-bold text-[#153B46] tabular-nums">
                             {formatRupiah(pkg.price)}
                           </p>

@@ -11,10 +11,12 @@ import {
   UserCheck,
   Users,
   Wallet,
+  BarChart3,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { Booking } from '../types';
+import { AdminFinancePromotions } from './AdminFinancePromotions';
 import { formatDateId, formatRupiah } from '../utils/bookingLogic';
 import { formatPackageDisplayTitle, resolvePackageImageUrl } from '../utils/packageDisplay';
 import { GuideAvatar } from './GuideAvatar';
@@ -40,7 +42,7 @@ export function AdminDashboard() {
   } = useApp();
 
   const [tab, setTab] = useState<
-    'payments' | 'guide-verify' | 'guides' | 'tourists' | 'bookings'
+    'payments' | 'guide-verify' | 'guides' | 'tourists' | 'bookings' | 'finance'
   >('payments');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -89,7 +91,8 @@ export function AdminDashboard() {
   const totalGmv = paidBookings.reduce((sum, b) => sum + b.totalAmount, 0);
   const totalServiceRevenue = paidBookings.reduce((sum, b) => sum + b.serviceFee, 0);
   const totalCommissionRevenue = paidBookings.reduce((sum, b) => sum + (b.commissionAmount ?? Math.round(b.packagePrice * 0.10)), 0);
-  const totalPlatformRevenue = totalServiceRevenue + totalCommissionRevenue;
+  const totalPromotionCosts = paidBookings.reduce((sum, b) => sum + (b.discountAmount ?? 0), 0);
+  const totalPlatformRevenue = totalServiceRevenue + totalCommissionRevenue - totalPromotionCosts;
 
   const filteredGuides = state.guides.filter((g) => {
     const q = guideQuery.trim().toLowerCase();
@@ -204,6 +207,7 @@ export function AdminDashboard() {
       count: state.bookings.length,
       icon: ClipboardList,
     },
+    { key: 'finance', label: 'Keuangan & Promo', count: paidBookings.length, icon: BarChart3 },
   ];
 
   return (
@@ -270,11 +274,11 @@ export function AdminDashboard() {
             className="bg-[#153B46] text-[#FCFBF8] rounded-2xl p-5 space-y-3"
           >
             <div className="flex items-center justify-between text-xs text-[#D5E3E2]">
-              <span>Ringkasan Transaksi Lunas</span>
+              <span>Kontribusi Platform Setelah Promo</span>
               <Wallet className="w-4 h-4 text-[#B99A62]" />
             </div>
             <p className="font-editorial text-2xl font-semibold tabular-nums">
-              {formatRupiah(totalGmv)}
+              {formatRupiah(totalPlatformRevenue)}
             </p>
             <div className="pt-2.5 border-t border-[#FCFBF8]/15 space-y-1 text-xs text-[#D5E3E2] tabular-nums">
               <div className="flex justify-between">
@@ -287,9 +291,13 @@ export function AdminDashboard() {
                 <span>Komisi Platform (10%)</span>
                 <span className="font-semibold text-[#FCFBF8]">{formatRupiah(totalCommissionRevenue)}</span>
               </div>
-              <div className="flex justify-between font-semibold">
-                <span>Total Pendapatan Platform</span>
-                <span className="text-[#FCFBF8]">{formatRupiah(totalPlatformRevenue)}</span>
+              <div className="flex justify-between">
+                <span>Diskon ditanggung platform</span>
+                <span className="font-semibold text-[#FCFBF8]">−{formatRupiah(totalPromotionCosts)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Total dibayar wisatawan</span>
+                <span className="font-semibold text-[#FCFBF8]">{formatRupiah(totalGmv)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Tiket Lunas / Selesai</span>
@@ -347,7 +355,7 @@ export function AdminDashboard() {
                 {formatRupiah(totalPlatformRevenue)}
               </p>
               <p className="text-xs text-[#224D3A] font-semibold tabular-nums mt-1">
-                Biaya layanan + komisi 10%
+                Komisi + layanan − biaya promo
               </p>
             </CursorSpotlightCard>
           </div>
@@ -847,6 +855,14 @@ export function AdminDashboard() {
                   </div>
                 </div>
               </div>
+            )}
+            {tab === 'finance' && (
+              <AdminFinancePromotions
+                bookings={paidBookings}
+                packages={state.packages}
+                bookablePackageIds={state.guides.filter((guide) => guide.isBookable).map((guide) => guide.id)}
+                adminUserId={currentUser.id}
+              />
             )}
           </PageTransitionShell>
         </div>
