@@ -40,7 +40,7 @@ test('additional packages link to additional guides with real Lake Toba photos a
       `Package ${pkg.id} must link to an additional guide`
     );
     assert.ok(
-      pkg.imageUrl.startsWith('/images/real-'),
+      pkg.imageUrl.startsWith('https://commons.wikimedia.org/'),
       `Package ${pkg.id} must use a real Lake Toba photo`
     );
     assert.ok(pkg.price <= 700000, `Package ${pkg.id} should be visible under default maxPrice`);

@@ -17,6 +17,8 @@ import { useApp } from '../context/AppContext';
 import type { Booking } from '../types';
 import { formatDateId, formatRupiah } from '../utils/bookingLogic';
 import { formatPackageDisplayTitle, resolvePackageImageUrl } from '../utils/packageDisplay';
+import { PHOTO_URLS } from '../data/photoSources';
+import { formatIndonesianPhone } from '../utils/phone';
 import { GuideAvatar } from './GuideAvatar';
 import { ImageWithFallback } from './ImageWithFallback';
 import {
@@ -377,7 +379,7 @@ export function AdminDashboard() {
                     const guide = state.guides.find((g) => g.id === b.guideId);
                     const pkg = state.packages.find((p) => p.id === b.packageId);
                     const displayTitle = pkg ? formatPackageDisplayTitle(pkg) : b.packageTitle;
-                    const thumbSrc = pkg ? resolvePackageImageUrl(pkg) : '/images/real-hero-toba.jpg';
+                    const thumbSrc = pkg ? resolvePackageImageUrl(pkg) : PHOTO_URLS.heroLakeToba;
                     return (
                       <ScrollReveal key={b.id} delayMs={Math.min(idx * 45, 180)}>
                         <CursorSpotlightCard className="bg-[#FCFBF8] border border-[#E2D9C8] rounded-2xl p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -550,7 +552,7 @@ export function AdminDashboard() {
                                 <StatusBadge status={g.verificationStatus} />
                               </div>
                               <p className="text-xs text-[#526063] mt-1">
-                                {g.areaLabel} · {g.email} · WhatsApp: {g.phone}
+                                {g.areaLabel} · {g.email} · WhatsApp: {formatIndonesianPhone(g.phone) ?? g.phone}
                               </p>
                             </div>
                           </div>

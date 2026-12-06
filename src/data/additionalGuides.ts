@@ -1,3 +1,5 @@
+import { PHOTO_URLS } from './photoSources';
+
 import type { GuideProfile, Review, TourPackage, UserAccount } from '../types';
 
 const DEMO_PASSWORD = 'demo1234';
@@ -218,7 +220,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
     guideId: 'guide-hendrik',
     title: 'Kayuh Santai & Kopi Tepi Danau — Tuktuk Siadong ke Ambarita (3,5 Jam)',
     location: 'Tuktuk',
-    category: 'Kuliner Lokal',
+    category: 'Wisata Alam',
     price: 340000,
     durationHours: 3.5,
     distanceKm: 12,
@@ -244,7 +246,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Sewa sepeda pribadi (tersedia di sekitar Tuktuk mulai Rp 40.000)',
       'Makan pagi/siang & pengeluaran pribadi',
     ],
-    imageUrl: '/images/real-tuktuk-sunset.jpg',
+    imageUrl: PHOTO_URLS.packageTuktukCycling,
     isFeatured: false,
   },
   {
@@ -278,7 +280,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Tiket masuk Museum Huta Bolon Simanindo',
       'Transportasi antar desa & makan siang',
     ],
-    imageUrl: '/images/real-tomok-culture.jpg',
+    imageUrl: PHOTO_URLS.packageSimanindo,
     isFeatured: false,
   },
   {
@@ -312,7 +314,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Sewa kapal motor wisata ke Batu Gantung bila diinginkan',
       'Transportasi darat & makan siang',
     ],
-    imageUrl: '/images/real-parapat-lake.jpg',
+    imageUrl: PHOTO_URLS.packageBatuGantung,
     isFeatured: false,
   },
   {
@@ -346,7 +348,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Makan malam utama & belanja oleh-oleh pribadi',
       'Transportasi menuju Bukit Pahoda',
     ],
-    imageUrl: '/images/real-ulos-kuliner.jpg',
+    imageUrl: PHOTO_URLS.packageBaligeKuliner,
     isFeatured: false,
   },
   {
@@ -380,7 +382,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Retribusi masuk Geosite Sipinsur & Lembah Bakara',
       'Kendaraan antar titik Sipinsur–Bakara & makan siang',
     ],
-    imageUrl: '/images/real-tele-morning.jpg',
+    imageUrl: PHOTO_URLS.packageBakara,
     isFeatured: false,
   },
   {
@@ -414,7 +416,7 @@ export const ADDITIONAL_PACKAGES: TourPackage[] = [
       'Tiket masuk kawasan pemandian air panas',
       'Transportasi lokal & makan siang',
     ],
-    imageUrl: '/images/real-efrata-holbung.jpg',
+    imageUrl: PHOTO_URLS.packagePusukBuhit,
     isFeatured: false,
   },
 ];

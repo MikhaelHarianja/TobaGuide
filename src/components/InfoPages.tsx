@@ -233,7 +233,7 @@ export function HelpPage() {
             <Headphones className="w-5 h-5 text-[#2F7774] mb-2.5" />
             <p className="text-sm font-bold text-[#153B46]">Layanan Pelanggan</p>
             <p className="text-xs text-[#526063] mt-1 leading-relaxed">
-              Hubungi bantuan@tobaguide.id atau WhatsApp 0811-6000-7788 setiap hari 07.00–21.00 WIB.
+              Hubungi bantuan@tobaguide.id atau WhatsApp +62 811-6000-7788 setiap hari 07.00–21.00 WIB.
             </p>
             <button
               type="button"

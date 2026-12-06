@@ -1,9 +1,11 @@
-export const HERO_IMAGE = '/images/real-hero-toba.jpg';
-export const IMG_SAMOSIR_CULTURE = '/images/real-tomok-culture.jpg';
-export const IMG_TUKTUK_SUNSET = '/images/real-tuktuk-sunset.jpg';
-export const IMG_SAMOSIR_SIDIHONI = '/images/real-samosir-sidihoni.jpg';
-export const IMG_PARAPAT_LAKE = '/images/real-parapat-lake.jpg';
-export const IMG_BALIGE_HERITAGE = '/images/real-balige-heritage.jpg';
-export const IMG_ULOS_KULINER = '/images/real-ulos-kuliner.jpg';
-export const IMG_TELE_SIPINSUR = '/images/real-tele-morning.jpg';
-export const IMG_EFRATA_WATERFALL = '/images/real-efrata-holbung.jpg';
+import { PHOTO_URLS } from './photoSources';
+
+export const HERO_IMAGE = PHOTO_URLS.heroLakeToba;
+export const IMG_SAMOSIR_CULTURE = PHOTO_URLS.packageTomokCulture;
+export const IMG_TUKTUK_SUNSET = PHOTO_URLS.packageTuktukSunset;
+export const IMG_SAMOSIR_SIDIHONI = PHOTO_URLS.packageSamosirFullDay;
+export const IMG_PARAPAT_LAKE = PHOTO_URLS.packageParapat;
+export const IMG_BALIGE_HERITAGE = PHOTO_URLS.packageBaligeHeritage;
+export const IMG_ULOS_KULINER = PHOTO_URLS.packageUlosWeaving;
+export const IMG_TELE_SIPINSUR = PHOTO_URLS.packageTeleSipinsur;
+export const IMG_EFRATA_WATERFALL = PHOTO_URLS.packageEfrata;

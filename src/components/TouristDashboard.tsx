@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { buildAdminWhatsAppLink } from '../lib/whatsapp';
+import { PHOTO_URLS } from '../data/photoSources';
 import type { BookingStatus } from '../types';
 import {
   canReviewBooking,
@@ -395,7 +396,7 @@ export function TouristDashboard() {
                       const displayPkgTitle = pkg ? formatPackageDisplayTitle(pkg) : b.packageTitle;
                       const thumbSrc = pkg
                         ? resolvePackageImageUrl(pkg)
-                        : '/images/real-hero-toba.jpg';
+                        : PHOTO_URLS.heroLakeToba;
                       const stepIdx = getBookingStepIndex(b.status);
                       const reviewEligible = canReviewBooking(b, state.reviews);
                       const alreadyReviewed = state.reviews.some((r) => r.bookingId === b.id);
@@ -684,7 +685,7 @@ export function TouristDashboard() {
                     htmlFor="tp-phone"
                     className="block text-xs font-semibold text-[#153B46] mb-1"
                   >
-                    Nomor WhatsApp
+                    Nomor WhatsApp (+62)
                   </label>
                   <input
                     id="tp-phone"
@@ -734,7 +735,7 @@ export function TouristDashboard() {
                   <div className="p-4 bg-[#F6F3EC] border border-[#E2D9C8] rounded-xl">
                     <p className="font-bold text-[#153B46]">Layanan Pelanggan TobaGuide</p>
                     <p className="text-[#526063] mt-1">
-                      WhatsApp: 0811-6000-7788 (07.00 – 21.00 WIB)
+                      WhatsApp: +62 811-6000-7788 (07.00 – 21.00 WIB)
                     </p>
                     <p className="text-[#526063]">Email: bantuan@tobaguide.id</p>
                   </div>

@@ -1,4 +1,5 @@
 import type { TourPackage } from '../types';
+import { PHOTO_URLS } from '../data/photoSources';
 
 const SPECIFIC_PACKAGE_TITLES: Record<string, string> = {
   'pkg-jelajah-samosir': 'Jejak Budaya Batak — Desa Tomok & Batu Persidangan Ambarita (4 Jam)',
@@ -11,42 +12,33 @@ const SPECIFIC_PACKAGE_TITLES: Record<string, string> = {
   'pkg-efrata-holbung': 'Eksplorasi Air Terjun Efrata & Sabana Bukit Holbung — Samosir (5 Jam)',
 };
 
+/** One distinct, real Wikimedia Commons photograph per curated package ID. */
 export const PACKAGE_REAL_IMAGES: Record<string, string> = {
-  'pkg-jelajah-samosir': '/images/real-tomok-culture.jpg',
-  'pkg-sunset-tuktuk': '/images/real-tuktuk-sunset.jpg',
-  'pkg-keliling-samosir': '/images/real-samosir-sidihoni.jpg',
-  'pkg-parapat-tour': '/images/real-parapat-lake.jpg',
-  'pkg-balige-heritage': '/images/real-balige-heritage.jpg',
-  'pkg-ulos-kuliner': '/images/real-ulos-kuliner.jpg',
-  'pkg-trekking-tele': '/images/real-tele-morning.jpg',
-  'pkg-efrata-holbung': '/images/real-efrata-holbung.jpg',
-  'pkg-tuktuk-cycling': '/images/real-tuktuk-sunset.jpg',
-  'pkg-simanindo-tomok': '/images/real-tomok-culture.jpg',
-  'pkg-batu-gantung': '/images/real-parapat-lake.jpg',
-  'pkg-balige-kuliner': '/images/real-ulos-kuliner.jpg',
-  'pkg-bakara-sipinsur': '/images/real-tele-morning.jpg',
-  'pkg-pusuk-buhit': '/images/real-efrata-holbung.jpg',
+  'pkg-jelajah-samosir': PHOTO_URLS.packageTomokCulture,
+  'pkg-sunset-tuktuk': PHOTO_URLS.packageTuktukSunset,
+  'pkg-keliling-samosir': PHOTO_URLS.packageSamosirFullDay,
+  'pkg-parapat-tour': PHOTO_URLS.packageParapat,
+  'pkg-balige-heritage': PHOTO_URLS.packageBaligeHeritage,
+  'pkg-ulos-kuliner': PHOTO_URLS.packageUlosWeaving,
+  'pkg-trekking-tele': PHOTO_URLS.packageTeleSipinsur,
+  'pkg-efrata-holbung': PHOTO_URLS.packageEfrata,
+  'pkg-tuktuk-cycling': PHOTO_URLS.packageTuktukCycling,
+  'pkg-simanindo-tomok': PHOTO_URLS.packageSimanindo,
+  'pkg-batu-gantung': PHOTO_URLS.packageBatuGantung,
+  'pkg-balige-kuliner': PHOTO_URLS.packageBaligeKuliner,
+  'pkg-bakara-sipinsur': PHOTO_URLS.packageBakara,
+  'pkg-pusuk-buhit': PHOTO_URLS.packagePusukBuhit,
 };
-
-const LEGACY_IMAGE_PREFIXES = [
-  '/images/hero_lake_toba_',
-  '/images/pkg_samosir_culture_',
-  '/images/pkg_tele_sipinsur_',
-  '/images/pkg_efrata_waterfall_',
-  '/images/pkg_balige_heritage_',
-];
 
 export function resolvePackageImageUrl(
   pkg: Pick<TourPackage, 'id' | 'imageUrl'>
 ): string {
-  const realImage = PACKAGE_REAL_IMAGES[pkg.id];
+  // Known catalogue IDs must use the reviewed photo even if Supabase still stores
+  // an old /images/real-*.jpg URL. Custom Guide-created package IDs retain their own URL.
+  const reviewedImage = PACKAGE_REAL_IMAGES[pkg.id];
+  if (reviewedImage) return reviewedImage;
   const current = (pkg.imageUrl || '').trim();
-  const isLegacyOrEmpty =
-    !current || LEGACY_IMAGE_PREFIXES.some((prefix) => current.startsWith(prefix));
-  if (realImage && isLegacyOrEmpty) {
-    return realImage;
-  }
-  return current || realImage || '/images/real-hero-toba.jpg';
+  return current || PHOTO_URLS.heroLakeToba;
 }
 
 export function formatDurationLabel(durationHours: number): string {
@@ -83,7 +75,7 @@ export const REGIONAL_DESTINATIONS: {
     subtitle: 'Jantung Pulau & Lembah Harian',
     description:
       'Danau Sidihoni di atas danau, desa tenun Lumban Suhi-suhi, Air Terjun Efrata, hingga sabana Bukit Holbung.',
-    imageUrl: '/images/real-samosir-sidihoni.jpg',
+    imageUrl: PHOTO_URLS.regionSamosir,
     landmark: 'Danau Sidihoni & Bukit Holbung',
   },
   {
@@ -91,7 +83,7 @@ export const REGIONAL_DESTINATIONS: {
     subtitle: 'Warisan Leluhur & Desa Budaya',
     description:
       'Kompleks Makam Raja Sidabutar, pertunjukan Sigale-gale, dan Batu Persidangan kuno di Huta Siallagan.',
-    imageUrl: '/images/real-tomok-culture.jpg',
+    imageUrl: PHOTO_URLS.regionTomok,
     landmark: 'Huta Siallagan & Desa Tomok',
   },
   {
@@ -99,7 +91,7 @@ export const REGIONAL_DESTINATIONS: {
     subtitle: 'Semenanjung Tenang & Cahaya Senja',
     description:
       'Dermaga kayu tradisional, teluk tenang tepi kaldera, dan sudut fotografi golden hour menghadap danau.',
-    imageUrl: '/images/real-tuktuk-sunset.jpg',
+    imageUrl: PHOTO_URLS.regionTuktuk,
     landmark: 'Tepian Semenanjung Tuktuk Siadong',
   },
   {
@@ -107,7 +99,7 @@ export const REGIONAL_DESTINATIONS: {
     subtitle: 'Gerbang Timur & Sejarah Tepian Danau',
     description:
       'Pesanggrahan Bung Karno, Pantai Bebas Parapat, serta akses penyeberangan Pelabuhan Tiga Raja.',
-    imageUrl: '/images/real-parapat-lake.jpg',
+    imageUrl: PHOTO_URLS.regionParapat,
     landmark: 'Pelabuhan Tiga Raja & Teluk Parapat',
   },
   {
@@ -115,7 +107,7 @@ export const REGIONAL_DESTINATIONS: {
     subtitle: 'Pusat Wastra Ulos & Budaya Toba',
     description:
       'Museum TB Silalahi Center, Pasar Balerong yang ikonik, perajin tenun Ulos, dan Pantai Lumban Bulbul.',
-    imageUrl: '/images/real-balige-heritage.jpg',
+    imageUrl: PHOTO_URLS.regionBalige,
     landmark: 'Museum TB Silalahi Center & Ulos Balige',
   },
   {
@@ -123,7 +115,7 @@ export const REGIONAL_DESTINATIONS: {
     subtitle: 'Dataran Tinggi & Panorama Kaldera',
     description:
       'Menara Pandang Tele, jalur hutan pinus berkabut, dan gardu pandang Geosite Sipinsur dari ketinggian.',
-    imageUrl: '/images/real-tele-morning.jpg',
+    imageUrl: PHOTO_URLS.regionTeleSipinsur,
     landmark: 'Menara Pandang Tele & Geosite Sipinsur',
   },
 ];

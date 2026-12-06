@@ -18,6 +18,7 @@ import {
   submitPaymentProof as applySubmitPaymentProof,
   verifyPaymentLunas as applyVerifyPaymentLunas,
 } from '../utils/bookingLogic';
+import { PHOTO_URLS } from '../data/photoSources';
 import {
   ADDITIONAL_GUIDE_USERS,
   ADDITIONAL_GUIDES,
@@ -341,7 +342,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Transportasi pribadi / sewa motor',
       'Makan siang dan pengeluaran pribadi',
     ],
-    imageUrl: '/images/real-tomok-culture.jpg',
+    imageUrl: PHOTO_URLS.packageTomokCulture,
     isFeatured: true,
   },
   {
@@ -371,7 +372,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Kopi atau teh hangat di akhir sesi',
     ],
     excludes: ['Kamera pribadi / perlengkapan tripod', 'Transportasi menuju Dermaga Tuktuk'],
-    imageUrl: '/images/real-tuktuk-sunset.jpg',
+    imageUrl: PHOTO_URLS.packageTuktukSunset,
     isFeatured: false,
   },
   {
@@ -403,7 +404,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Air mineral & snack tradisional Batak',
     ],
     excludes: ['Sewa kendaraan (mobil/motor)', 'Makan siang & tiket masuk wisata'],
-    imageUrl: '/images/real-samosir-sidihoni.jpg',
+    imageUrl: PHOTO_URLS.packageSamosirFullDay,
     isFeatured: true,
   },
   {
@@ -434,7 +435,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Air mineral botol',
     ],
     excludes: ['Tiket kapal wisata jika ingin menyeberang', 'Makan siang & belanja oleh-oleh'],
-    imageUrl: '/images/real-parapat-lake.jpg',
+    imageUrl: PHOTO_URLS.packageParapat,
     isFeatured: true,
   },
   {
@@ -465,7 +466,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Bantuan dokumentasi foto perjalanan',
     ],
     excludes: ['Tiket masuk Museum TB Silalahi Center', 'Transportasi lokal antar titik'],
-    imageUrl: '/images/real-balige-heritage.jpg',
+    imageUrl: PHOTO_URLS.packageBaligeHeritage,
     isFeatured: true,
   },
   {
@@ -473,7 +474,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
     guideId: 'guide-grace',
     title: 'Wisata Wastra Ulos & Kuliner Pasar Balerong — Balige (3,5 Jam)',
     location: 'Balige',
-    category: 'Kuliner Lokal',
+    category: 'Budaya Batak',
     price: 320000,
     durationHours: 3.5,
     distanceKm: 8,
@@ -495,7 +496,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Penerjemah interaksi dengan pengrajin lokal',
     ],
     excludes: ['Pembelian kain Ulos atau suvenir pribadi', 'Makan siang utama'],
-    imageUrl: '/images/real-ulos-kuliner.jpg',
+    imageUrl: PHOTO_URLS.packageUlosWeaving,
     isFeatured: false,
   },
   {
@@ -526,7 +527,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Air mineral dan kopi/teh hangat di Sipinsur',
     ],
     excludes: ['Sepatu trekking pribadi & jaket', 'Tiket masuk kawasan Sipinsur & Tele'],
-    imageUrl: '/images/real-tele-morning.jpg',
+    imageUrl: PHOTO_URLS.packageTeleSipinsur,
     isFeatured: true,
   },
   {
@@ -557,7 +558,7 @@ const INITIAL_PACKAGES: TourPackage[] = [
       'Air mineral 600ml per orang',
     ],
     excludes: ['Retribusi masuk Bukit Holbung & Air Terjun Efrata', 'Transportasi antar dua lokasi'],
-    imageUrl: '/images/real-efrata-holbung.jpg',
+    imageUrl: PHOTO_URLS.packageEfrata,
     isFeatured: true,
   },
   ...ADDITIONAL_PACKAGES,

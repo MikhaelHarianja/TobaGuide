@@ -15,13 +15,15 @@ test('validateEmail rejects invalid emails and accepts valid ones', () => {
   assert.equal(validateEmail('sari@wisatawan.id'), undefined);
 });
 
-test('validateWhatsApp enforces digits only, 08/62 prefix, and 10-14 length', () => {
-  assert.ok(validateWhatsApp('0812-3456-7890'));
+test('validateWhatsApp accepts Indonesian mobile numbers in local and +62 formats', () => {
+  assert.equal(validateWhatsApp('0812-3456-7890'), undefined);
+  assert.equal(validateWhatsApp('+62 812 3456 7890'), undefined);
+  assert.equal(validateWhatsApp('6281234567890'), undefined);
   assert.ok(validateWhatsApp('07123456789'));
+  assert.ok(validateWhatsApp('0215551234'));
   assert.ok(validateWhatsApp('0812345'));
   assert.ok(validateWhatsApp('0812345678901234'));
-  assert.equal(validateWhatsApp('081234567890'), undefined);
-  assert.equal(validateWhatsApp('6281234567890'), undefined);
+  assert.ok(validateWhatsApp('nomor tidak valid'));
 });
 
 test('validateBookingForm blocks past dates, guide unavailable dates, and excess participants', () => {

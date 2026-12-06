@@ -288,7 +288,7 @@ export function PackageDetailPage() {
             </CursorSpotlightCard>
           )}
 
-          <GuideWhatsAppPreview />
+          {guide && <GuideWhatsAppPreview guide={guide} />}
         </aside>
       </div>
     </div>

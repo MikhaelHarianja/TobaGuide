@@ -7,6 +7,7 @@ import {
   REGIONAL_DESTINATIONS,
   resolvePackageImageUrl,
 } from './packageDisplay';
+import { PHOTO_URLS } from '../data/photoSources';
 
 test('formatDurationLabel formats integers and half-hours cleanly in Indonesian', () => {
   assert.equal(formatDurationLabel(4), '4 Jam');
@@ -33,7 +34,7 @@ test('formatPackageDisplayTitle preserves custom guide package titles unchanged'
   assert.equal(custom, 'Wisata Kopi Lintong & Tepian Muara');
 });
 
-test('resolvePackageImageUrl upgrades legacy catalog image paths to matching real Lake Toba photos', () => {
+test('resolvePackageImageUrl always uses the reviewed image for known package IDs, even if the DB holds an old or mismatched URL', () => {
   assert.equal(
     resolvePackageImageUrl({
       id: 'pkg-jelajah-samosir',
@@ -46,7 +47,7 @@ test('resolvePackageImageUrl upgrades legacy catalog image paths to matching rea
       id: 'pkg-ulos-kuliner',
       imageUrl: '/images/pkg_balige_heritage_1795261279784.jpg',
     }),
-    '/images/real-ulos-kuliner.jpg'
+    PACKAGE_REAL_IMAGES['pkg-ulos-kuliner']
   );
   assert.equal(
     resolvePackageImageUrl({
@@ -62,6 +63,16 @@ test('REGIONAL_DESTINATIONS covers all 6 TobaLocation areas with real photos', (
   const names = REGIONAL_DESTINATIONS.map((d) => d.location);
   assert.deepEqual(names, ['Samosir', 'Tomok', 'Tuktuk', 'Parapat', 'Balige', 'Tele & Sipinsur']);
   for (const region of REGIONAL_DESTINATIONS) {
-    assert.ok(region.imageUrl.startsWith('/images/real-'));
+    assert.ok(region.imageUrl.startsWith('https://commons.wikimedia.org/'));
   }
+  assert.equal(new Set(REGIONAL_DESTINATIONS.map((region) => region.imageUrl)).size, REGIONAL_DESTINATIONS.length);
+});
+
+test('all curated package photographs are distinct from each other and the region/hero photographs', () => {
+  const packageUrls = Object.values(PACKAGE_REAL_IMAGES);
+  assert.equal(new Set(packageUrls).size, packageUrls.length);
+  const regionUrls = REGIONAL_DESTINATIONS.map((region) => region.imageUrl);
+  assert.equal(packageUrls.some((url) => regionUrls.includes(url)), false);
+  assert.equal(regionUrls.includes(PHOTO_URLS.heroLakeToba), false);
+  assert.equal(packageUrls.includes(PHOTO_URLS.heroLakeToba), false);
 });

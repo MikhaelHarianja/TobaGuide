@@ -15,14 +15,16 @@ export function validateEmail(email: string): string | undefined {
 export function validateWhatsApp(phone: string): string | undefined {
   const trimmed = phone.trim();
   if (!trimmed) return 'Nomor WhatsApp wajib diisi.';
-  if (!/^\d+$/.test(trimmed)) {
-    return 'Nomor WhatsApp hanya boleh berisi angka tanpa spasi atau tanda hubung.';
+  if (!/^[+0-9\s().-]+$/.test(trimmed)) {
+    return 'Gunakan nomor telepon Indonesia yang valid.';
   }
-  if (!trimmed.startsWith('08') && !trimmed.startsWith('62')) {
-    return 'Nomor WhatsApp harus diawali 08 atau 62.';
+  const digits = trimmed.replace(/\D/g, '');
+  const national = digits.startsWith('62') ? digits.slice(2) : digits.startsWith('0') ? digits.slice(1) : '';
+  if (!national.startsWith('8')) {
+    return 'Nomor WhatsApp harus menggunakan nomor seluler Indonesia dengan awalan 08 atau +62 8.';
   }
-  if (trimmed.length < 10 || trimmed.length > 14) {
-    return 'Panjang nomor WhatsApp harus antara 10 hingga 14 digit.';
+  if (national.length < 9 || national.length > 12) {
+    return 'Panjang nomor seluler setelah kode negara harus 9 hingga 12 digit.';
   }
   return undefined;
 }

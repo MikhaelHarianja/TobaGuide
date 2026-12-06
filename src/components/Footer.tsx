@@ -32,7 +32,7 @@ export function Footer() {
               untuk menjelajahi Samosir, Parapat, Balige, hingga dataran tinggi Tele &amp; Sipinsur.
             </p>
             <p className="text-xs text-[#B99A62]">
-              Layanan Pelanggan: bantuan@tobaguide.id · 0811-6000-7788 (07.00–21.00 WIB)
+              Layanan Pelanggan: bantuan@tobaguide.id · +62 811-6000-7788 (07.00–21.00 WIB)
             </p>
           </div>
 
@@ -118,6 +118,14 @@ export function Footer() {
                 >
                   Masuk Akun
                 </button>
+              </li>
+              <li>
+                <a
+                  href="/photo-credits.html"
+                  className="hover:text-[#FCFBF8] hover:translate-x-0.5 transition-all inline-block"
+                >
+                  Kredit Foto &amp; Lisensi
+                </a>
               </li>
             </ul>
           </div>
