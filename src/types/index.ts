@@ -72,6 +72,8 @@ export interface GuideProfile {
   isDemo?: boolean;
   /** True only when this guide belongs to a real, verified Supabase account. */
   isBookable?: boolean;
+  /** Guide-controlled consent to show the real phone number in public profile cards. */
+  isWhatsappPublic?: boolean;
   rejectionReason?: string;
   documentName?: string;
   unavailableDates: string[]; // YYYY-MM-DD

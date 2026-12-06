@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153B46">
+  <title>Kredit Foto & Lisensi — TobaGuide</title>
+  <style>
+    :root{color-scheme:light;--ink:#153B46;--teal:#2F7774;--muted:#526063;--paper:#F6F3EC;--card:#FCFBF8;--line:#E2D9C8;--gold:#B99A62}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{background:var(--ink);color:#FCFBF8;padding:34px 20px}main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+    .eyebrow{color:#BFDCD9;text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:700}h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0}h2{font-size:19px;margin:30px 0 12px}
+    p{color:var(--muted);margin:8px 0}.note{padding:15px 17px;background:#EDF5F4;border:1px solid #BFDCD9;border-radius:14px;margin:20px 0}
+    .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 17px;margin:10px 0}
+    .item strong{display:block;color:var(--ink);font-size:14px}.item span{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+    a{color:var(--teal);text-decoration:underline;text-underline-offset:3px}a:hover{color:var(--ink)}
+    .back{display:inline-block;margin-top:20px;color:#FCFBF8}footer{border-top:1px solid var(--line);margin-top:34px;padding-top:18px;color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body>
+  <header><div style="max-width:980px;margin:auto"><div class="eyebrow">Transparansi sumber visual</div><h1>Kredit Foto & Lisensi</h1><p style="color:#E7DDCC">Foto perjalanan TobaGuide menggunakan karya fotografi nyata dari Wikimedia Commons. Tidak ada gambar paket yang dibuat dengan AI.</p><a class="back" href="/">← Kembali ke TobaGuide</a></div></header>
+  <main>
+    <div class="note"><strong>Catatan penggunaan.</strong> Setiap paket katalog memiliki foto yang berbeda dan sesuai dengan tema/rutenya. Foto kawasan dan foto utama juga memakai file terpisah. Foto ditampilkan dari Wikimedia Commons; tautan di bawah membuka halaman sumber yang memuat detail pencipta serta ketentuan lisensinya. Pemotongan tampilan kartu dilakukan oleh CSS situs, bukan dengan membuat gambar baru.</div>
+    <div id="credits"></div>
+    <footer>Hak cipta foto tetap milik masing-masing pencipta. TobaGuide mencantumkan atribusi dan tautan lisensi sesuai keterangan di halaman sumber Wikimedia Commons.</footer>
+  </main>
+  <script>
+    const credits = [
+      ['Paket — Jejak Budaya Batak, Tomok','Makam Raja Sidabutar, Tomok, Samosir','Really Rin','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Makam_Raja_Sidabutar.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Sunset Photography Tuktuk','Matahari terbenam di Danau Toba','Nocomentapapun','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Sunset_on_lake_toba.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Keliling Samosir Full Day','Danau Sidihoni, Samosir','IHLubis','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Danau_Sidihoni.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Pesona Parapat','Pemandangan Parapat dan Danau Toba','Lim Natee','CC BY 4.0','https://commons.wikimedia.org/wiki/File:Pemandangan_Parapat_Toba.jpg','https://creativecommons.org/licenses/by/4.0/'],
+      ['Paket — Balige Heritage','Gedung T.B. Silalahi, Batak Cultural Center','Sam Hidayat','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Front_view_of_T.B._Silalahi_Building,_Batak_Cultural_Center.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Wastra Ulos & Kuliner','Penenun Ulos Batak dengan alat tradisional','Nocomentapapun','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Weaving_ulos_cloth.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Trekking Tele & Sipinsur','Pemandangan Danau Toba dari Geosite Sipinsur','Woyphen','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Lake_Toba_View_from_Sipinsur.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Air Terjun Efrata & Bukit Holbung','Air Terjun Efrata, Samosir','IHLubis','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Air_Terjun_Efrata_tampak_dari_paling_bawah.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Kayuh Santai Tuktuk','Tepi Danau Toba di Tuktuk pada pagi hari','Henri Pakpahan','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Pemandangan_tepi_danau_toba.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Rumah Bolon & Tor-tor Simanindo','Rumah Bolon di Museum Huta Bolon Simanindo','Lim Natee','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Rumah_Bolon_Batak_Toba_di_Museum_Huta_Bolon_Simanindo.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Teluk Parapat & Bukit Senyum','Bukit Senyum Motung','Sophia Guevara','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Bukit_Senyum_Motung.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Kuliner Andaliman Balige','Arsik ikan mas, hidangan khas Batak','Gunawan Kartapranata','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Arsik_Ikan_Mas_1.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Lembah Bakara & Sipinsur','Desa Bakkara di tepi Danau Toba','EmicoS','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Bakkara_Village,_North_Sumatra,_Indonesia.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Paket — Jejak Legenda Pusuk Buhit','Gunung Pusuk Buhit','Johnnysiahaan','Public domain (dedikasi pencipta)','https://commons.wikimedia.org/wiki/File:Pusuk_Buhit.jpg','https://commons.wikimedia.org/wiki/Commons:Licensing#Public_domain'],
+      ['Kawasan — Samosir','Bentang Pulau Samosir','Miranda Samosir','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Pulau_samosir.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Kawasan — Tomok','Area dalam kompleks Makam Raja Sidabutar','Really Rin','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Area_dalam_Makam_Raja_Sidabutar_1.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Kawasan — Tuktuk','Tuktuk Siadong dilihat dari Danau Toba','Christian Advs Sltg','CC BY-SA 3.0','https://commons.wikimedia.org/wiki/File:Lake_Toba;_View_of_Tuktuk_from_Lake_Toba_03.JPG','https://creativecommons.org/licenses/by-sa/3.0/'],
+      ['Kawasan — Parapat','Panorama Parapat dari Danau Toba','Christian Advs Sltg','CC BY-SA 3.0','https://commons.wikimedia.org/wiki/File:Panorama_of_Parapat_seen_from_Lake_Toba_01.JPG','https://creativecommons.org/licenses/by-sa/3.0/'],
+      ['Kawasan — Balige','Gerbang kawasan wisata Lumban Bulbul','Christian Advs Sltg','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Welcome_gate_to_Lumban_Bulbul,_Balige,_Toba_(01).jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Kawasan — Tele & Sipinsur','Panorama pagi dari menara pandang Tele','Afrianto Silalahi','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Panorama_Pagi_dari_menara_pandang_Tele.jpg','https://creativecommons.org/licenses/by-sa/4.0/'],
+      ['Foto utama — Danau Toba','Pemandangan Danau Toba','Jan Kranendonk','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Toba_lake.jpg','https://creativecommons.org/licenses/by-sa/4.0/']
+    ];
+    const root = document.getElementById('credits');
+    let heading = '';
+    credits.forEach((item, index) => {
+      const group = index < 14 ? 'Foto paket' : index < 20 ? 'Foto kawasan' : 'Foto utama';
+      if (group !== heading) { heading = group; const h = document.createElement('h2'); h.textContent = heading; root.appendChild(h); }
+      const card = document.createElement('div'); card.className = 'item';
+      const strong = document.createElement('strong'); strong.textContent = item[0]; card.appendChild(strong);
+      const details = document.createElement('span'); details.textContent = `${item[1]} · Fotografer: ${item[2]} · Lisensi: ${item[3]}`; card.appendChild(details);
+      const source = document.createElement('span'); const src = document.createElement('a'); src.href = item[4]; src.target = '_blank'; src.rel = 'noopener noreferrer'; src.textContent = 'Halaman foto di Wikimedia Commons'; source.appendChild(src); card.appendChild(source);
+      const license = document.createElement('span'); const lic = document.createElement('a'); lic.href = item[5]; lic.target = '_blank'; lic.rel = 'noopener noreferrer'; lic.textContent = 'Baca ketentuan lisensi'; license.appendChild(lic); card.appendChild(license);
+      root.appendChild(card);
+    });
+  </script>
+</body>
+</html>

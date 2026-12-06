@@ -507,14 +507,14 @@ export function AuthPage() {
                     htmlFor="reg-phone"
                     className="block text-xs font-semibold text-[#153B46] mb-1.5"
                   >
-                    Nomor WhatsApp
+                    Nomor WhatsApp (+62)
                   </label>
                   <input
                     id="reg-phone"
                     type="tel"
                     value={regPhone}
                     onChange={(e) => setRegPhone(e.target.value)}
-                    placeholder="081234567890"
+                    placeholder="+62 812 3456 7890"
                     className="w-full px-3.5 py-2.5 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
                   />
                   {regErrors.phone && (
@@ -627,14 +627,14 @@ export function AuthPage() {
 
                   <div>
                     <label htmlFor="g-phone" className="block text-xs font-semibold text-[#153B46] mb-1">
-                      Nomor WhatsApp
+                      Nomor WhatsApp (+62)
                     </label>
                     <input
                       id="g-phone"
                       type="tel"
                       value={gPhone}
                       onChange={(e) => setGPhone(e.target.value)}
-                      placeholder="081234567890"
+                      placeholder="+62 812 3456 7890"
                       className="w-full px-3.5 py-2.5 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C]"
                     />
                     {gErrors.phone && <p className="mt-1 text-xs text-[#8E2B24]">{gErrors.phone}</p>}

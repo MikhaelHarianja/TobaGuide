@@ -11,6 +11,7 @@ import type {
   UserAccount,
 } from '../types';
 import { requireSupabase, supabase } from '../lib/supabase';
+import { PHOTO_URLS } from '../data/photoSources';
 import {
   demoCreateBooking,
   demoLogin,
@@ -43,7 +44,7 @@ interface NavigateOptions {
   authTab?: 'login' | 'register' | 'register-guide'; dashboardTab?: string;
 }
 type ActionResult<T = unknown> = { ok: boolean; error?: string; data?: T; booking?: Booking };
-type GuideEditableFields = Pick<GuideProfile, 'name' | 'phone' | 'areaLabel' | 'bio' | 'certification' | 'specialties' | 'languages'>;
+type GuideEditableFields = Pick<GuideProfile, 'name' | 'phone' | 'areaLabel' | 'bio' | 'certification' | 'specialties' | 'languages' | 'isWhatsappPublic'>;
 
 interface AppContextValue {
   state: AppState;
@@ -124,6 +125,7 @@ const mapGuide = (row: any): GuideProfile => ({
   verificationStatus: row.verification_status,
   isDemo: Boolean(row.is_demo),
   isBookable: Boolean(row.is_bookable ?? (row.user_id && !row.is_demo && row.verification_status === 'Terverifikasi')),
+  isWhatsappPublic: Boolean(row.is_whatsapp_public ?? false),
   rejectionReason: row.rejection_reason ?? undefined,
   documentName: row.document_name ?? undefined,
   unavailableDates: (row.unavailable_dates ?? []).map((v: string) => String(v).slice(0, 10)),
@@ -135,7 +137,11 @@ const mapPackage = (row: any): TourPackage => ({
   guideId: row.guide_id,
   title: row.title,
   location: row.location,
-  category: row.category,
+  category: row.id === 'pkg-tuktuk-cycling'
+    ? 'Wisata Alam'
+    : row.id === 'pkg-ulos-kuliner'
+      ? 'Budaya Batak'
+      : row.category,
   price: Number(row.price),
   durationHours: Number(row.duration_hours),
   distanceKm: Number(row.distance_km ?? 0),
@@ -149,7 +155,7 @@ const mapPackage = (row: any): TourPackage => ({
   excludes: row.excludes ?? [],
   imageUrl: typeof row.image_url === 'string' && row.image_url.startsWith('/src/assets/images/')
     ? `/images/${row.image_url.split('/').pop()}`
-    : (row.image_url || '/images/pkg_samosir_culture_1795261278359.jpg'),
+    : (row.image_url || PHOTO_URLS.heroLakeToba),
   isFeatured: Boolean(row.is_featured),
 });
 
@@ -715,6 +721,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const { error: guideError } = await client.from('guide_profiles').update({
         name: updates.name, phone: updates.phone, area_label: updates.areaLabel, bio: updates.bio,
         certification: updates.certification, specialties: updates.specialties, languages: updates.languages,
+        is_whatsapp_public: updates.isWhatsappPublic,
       }).eq('id', guideId);
       if (guideError) throw guideError;
       const { error: profileError } = await client.from('profiles').update({ full_name: updates.name, phone: updates.phone }).eq('id', currentUserId);

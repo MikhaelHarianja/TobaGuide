@@ -69,17 +69,17 @@ const PAYMENT_OPTIONS: {
   {
     method: 'E-Wallet Dana',
     accountLabel: 'DANA · TobaGuide Official',
-    accountNumber: '0811-6000-7788',
+    accountNumber: '+62 811-6000-7788',
   },
   {
     method: 'E-Wallet GoPay',
     accountLabel: 'GoPay · TobaGuide Official',
-    accountNumber: '0811-6000-7788',
+    accountNumber: '+62 811-6000-7788',
   },
   {
     method: 'E-Wallet OVO',
     accountLabel: 'OVO · TobaGuide Official',
-    accountNumber: '0811-6000-7788',
+    accountNumber: '+62 811-6000-7788',
   },
 ];
 
@@ -451,12 +451,12 @@ export function BookingFlowPage() {
                     htmlFor="bk-phone"
                     className="block text-xs font-semibold text-[#153B46] mb-1.5"
                   >
-                    Nomor WhatsApp
+                    Nomor WhatsApp (+62)
                   </label>
                   <input
                     id="bk-phone"
                     type="tel"
-                    placeholder="081234567890"
+                    placeholder="+62 812 3456 7890"
                     value={touristPhone}
                     onChange={(e) => setTouristPhone(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"

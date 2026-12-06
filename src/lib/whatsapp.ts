@@ -4,7 +4,6 @@
  */
 export const ADMIN_WHATSAPP_NUMBER = '6281260666804';
 
-export const GUIDE_SAMPLE_WHATSAPP_DISPLAY = '+62 812-XXX-XXXX';
 
 export interface AdminWhatsAppBookingDetails {
   code: string;

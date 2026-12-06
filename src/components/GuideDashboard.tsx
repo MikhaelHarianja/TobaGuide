@@ -149,6 +149,7 @@ export function GuideDashboard() {
   // Profile Edit State
   const [pName, setPName] = useState(guide?.name ?? '');
   const [pPhone, setPPhone] = useState(guide?.phone ?? '');
+  const [pIsWhatsappPublic, setPIsWhatsappPublic] = useState(guide?.isWhatsappPublic ?? false);
   const [pArea, setPArea] = useState(guide?.areaLabel ?? '');
   const [pCert, setPCert] = useState(guide?.certification ?? '');
   const [pBio, setPBio] = useState(guide?.bio ?? '');
@@ -160,12 +161,13 @@ export function GuideDashboard() {
     if (!guide) return;
     setPName(guide.name);
     setPPhone(guide.phone);
+    setPIsWhatsappPublic(Boolean(guide.isWhatsappPublic));
     setPArea(guide.areaLabel);
     setPCert(guide.certification);
     setPBio(guide.bio);
     setPSpecs(guide.specialties);
     setPLangs(guide.languages);
-  }, [guide?.id]);
+  }, [guide?.id, guide?.isWhatsappPublic]);
 
   if (!currentUser || currentUser.role !== 'guide' || !guide) {
     return (
@@ -336,6 +338,7 @@ export function GuideDashboard() {
       await saveGuideProfile(guide.id, {
         name: pName.trim(),
         phone: pPhone.trim(),
+        isWhatsappPublic: pIsWhatsappPublic,
         areaLabel: pArea.trim(),
         bio: pBio.trim(),
         certification: pCert.trim(),
@@ -1007,11 +1010,13 @@ export function GuideDashboard() {
                     </div>
                     <div>
                       <label htmlFor="gp-phone" className="block text-xs font-semibold text-[#153B46] mb-1">
-                        Nomor WhatsApp
+                        Nomor WhatsApp (+62)
                       </label>
                       <input
                         id="gp-phone"
                         type="tel"
+                        autoComplete="tel"
+                        placeholder="+62 812 3456 7890"
                         value={pPhone}
                         onChange={(e) => setPPhone(e.target.value)}
                         className="w-full px-3.5 py-2 text-sm bg-[#F6F3EC] border border-[#D8CEB8] rounded-xl text-[#202A2C] focus:outline-none focus:ring-2 focus:ring-[#2F7774]"
@@ -1019,8 +1024,22 @@ export function GuideDashboard() {
                       {pErrors.phone && (
                         <p className="mt-1 text-xs text-[#8E2B24]">{pErrors.phone}</p>
                       )}
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#526063]">Boleh masukkan 08… atau +62 8…. Nomor yang dibagikan ke publik akan ditampilkan dalam format +62.</p>
                     </div>
                   </div>
+
+                  <label className="flex items-start gap-3 rounded-xl border border-[#BFDCD9] bg-[#EDF5F4] px-4 py-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={pIsWhatsappPublic}
+                      onChange={(event) => setPIsWhatsappPublic(event.target.checked)}
+                      className="mt-0.5 h-4 w-4 accent-[#2F7774]"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold text-[#153B46]">Tampilkan nomor WhatsApp di profil publik</span>
+                      <span className="block mt-1 text-[11px] leading-relaxed text-[#526063]">Aktifkan hanya jika Anda bersedia dihubungi calon wisatawan. Anda dapat mematikan pengaturan ini kapan saja; nomor tidak dibuka untuk Guide yang belum memberi izin.</span>
+                    </span>
+                  </label>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>

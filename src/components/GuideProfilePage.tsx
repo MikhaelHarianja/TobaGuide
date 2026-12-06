@@ -154,7 +154,7 @@ export function GuideProfilePage() {
               </p>
             </div>
 
-            <GuideWhatsAppPreview />
+            <GuideWhatsAppPreview guide={guide} />
           </div>
         </div>
       </CursorSpotlightCard>
